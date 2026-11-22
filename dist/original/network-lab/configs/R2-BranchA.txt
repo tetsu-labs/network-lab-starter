@@ -1,0 +1,25 @@
+configure terminal
+hostname R2-BranchA
+no ip domain-lookup
+interface GigabitEthernet0/0
+ description LAN-BranchA-to-SW2
+ ip address 192.168.20.1 255.255.255.0
+ no shutdown
+interface GigabitEthernet0/1
+ description P2P-to-R1
+ ip address 10.0.0.2 255.255.255.252
+ no shutdown
+interface GigabitEthernet0/2
+ description P2P-to-R3
+ ip address 10.0.0.5 255.255.255.252
+ no shutdown
+router ospf 1
+ router-id 2.2.2.2
+ passive-interface default
+ no passive-interface GigabitEthernet0/1
+ no passive-interface GigabitEthernet0/2
+ network 192.168.20.0 0.0.0.255 area 0
+ network 10.0.0.0 0.0.0.3 area 0
+ network 10.0.0.4 0.0.0.3 area 0
+end
+write memory

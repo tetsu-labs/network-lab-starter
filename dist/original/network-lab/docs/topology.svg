@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 520">
+<rect width="980" height="520" fill="#f8fafc"/>
+<g font-family="Arial,sans-serif" text-anchor="middle">
+<text x="490" y="36" font-size="25" font-weight="bold" fill="#0f172a">Three-site OSPF Area 0</text>
+<path d="M490 110 L230 290 L750 290 Z" fill="none" stroke="#64748b" stroke-width="5"/>
+<g stroke="#fff" stroke-width="1.5" fill="#1d4ed8"><rect x="420" y="85" width="140" height="60" rx="10"/><rect x="160" y="260" width="140" height="60" rx="10"/><rect x="680" y="260" width="140" height="60" rx="10"/></g>
+<g fill="white" font-size="19" font-weight="bold"><text x="490" y="123">R1 HQ</text><text x="230" y="298">R2 Branch A</text><text x="750" y="298">R3 Branch B</text></g>
+<g fill="#334155" font-size="15"><text x="310" y="177">10.0.0.0/30</text><text x="672" y="177">10.0.0.8/30</text><text x="490" y="276">10.0.0.4/30</text></g>
+<g stroke="#64748b" stroke-width="3"><path d="M490 145 V355"/><path d="M230 320 V355"/><path d="M750 320 V355"/></g>
+<g fill="#0f766e" stroke="#fff" stroke-width="2"><rect x="430" y="355" width="120" height="45" rx="9"/><rect x="170" y="355" width="120" height="45" rx="9"/><rect x="690" y="355" width="120" height="45" rx="9"/></g>
+<g fill="white" font-size="17"><text x="490" y="384">SW1</text><text x="230" y="384">SW2</text><text x="750" y="384">SW3</text></g>
+<g stroke="#64748b" stroke-width="3"><path d="M490 400 V433"/><path d="M230 400 V433"/><path d="M750 400 V433"/></g>
+<g fill="#0f172a" font-size="15"><text x="490" y="450">PC-HQ: 192.168.10.10/24</text><text x="230" y="450">PC-A: 192.168.20.10/24</text><text x="750" y="450">PC-B: 192.168.30.10/24</text><text x="750" y="475" fill="#b91c1c">ACL: PC-B → HQ blocked</text></g>
+<text x="490" y="507" fill="#64748b" font-size="13">Logical diagram — not a simulation capture</text>
+</g></svg>

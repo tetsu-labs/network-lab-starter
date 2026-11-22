@@ -1,2 +1,49 @@
-# network-lab-starter
-CCNA network lab and incident diagnosis trainer: Config, Evidence, recovery and rollback.
+# NETLAB — Network incident trainer
+
+Private, buildless Sites application for network-lab-starter practice. Serve dist/ as static content. No external JS dependencies.
+
+- 10 scenario-specific incidents covering OSPF, ACL, resilient routing, VLAN, STP, DHCP and NAT.
+- Scripted IOS-style CLI, strict scenario-specific Config diffs, cause keyword checks, rollback and post-rollback acceptance checks.
+- Local browser storage with JSON backup/record merge. Data is not synchronized between devices.
+- Blind assessment uses shuffled scenarios and marks previously started exercises as known practice.
+- ZIP export separates simulated commands, self-reported Packet Tracer evidence, Config and incident reports.
+
+Source material: original network-lab-starter.zip (7 existing files preserved under dist/original/network-lab/); Packet Adventure Lab 0–33 PDF specifications. Original .pkt absent and Packet Tracer execution unverified. Extension scenarios are adaptations, not verified simulations.
+
+## Verification
+
+`node --check dist/app.js`
+`node verify.mjs`
+
+Verified all 10 scenario Config/cause/record validation paths, rejected extra changes, required real-evidence metadata, ZIP CRC/UTF-8 roundtrip, and browser OSPF diagnostic/recovery/rollback/recording flow. Browser tests used preview-only data.
+
+The source repository managed by Sites is separate from the user's GitHub network-lab-starter. No GitHub writes are performed by this application.
+
+## Evidence portfolio extension
+Preserves netlab.v1 records and the original 10-scenario trainer. Adds self-reported Packet Tracer incident entry, per-record role priority, evidence files with SHA-256, evidence and GitHub URLs, editable README/interview drafts, Markdown and ZIP exports, and a single next action. Attachments are browser-local data URLs (2MB each, 6MB per record; browser quota may be lower). JSON backup includes attachments; ZIP includes attachment JSON envelopes with original data URLs. No GitHub upload or device synchronization. Unknown assessment metrics remain separate from known practice and manual records.
+
+## 起動と使い方
+
+Python 3で次を実行し、http://localhost:8000 を開きます。
+
+```sh
+python -m http.server 8000 --directory dist
+```
+
+- 障害ラボ：10件の模擬障害で、症状・show出力から診断、Config復旧、切り戻し、再試験を実施します。
+- Packet Tracer実践：34課題を13 Labに整理した構築・正常系検証・障害注入・復旧・Evidenceの記録機能です。
+- 障害記録・証跡管理：実測と模擬を区別し、GitHub/Evidenceリンクや応募用説明を記録できます。
+- 成果物出力：README・Config・Evidence・障害記録をZIPまたはMarkdownで出力します。
+- 記録はブラウザー内保存です。端末間の自動同期はありません。JSONバックアップを使用してください。
+
+元の3拠点Labの構成図・Config・構築手順は `dist/original/network-lab/` に保存しています。原本に `.pkt` は含まれていません。実機またはPacket Tracerでの実測結果は、本人の検証後に追加してください。自動テストのPASSを、ネットワーク実測や本人の課題達成実績として扱わないでください。
+
+## 追加の検証
+
+```sh
+node --check dist/app.js
+node verify.mjs
+node verify-integration.mjs
+```
+
+GitHubへの初回登録には、Sites側の最新版ソース（コミット `2fb6b05`）を使用しました。34課題/13 Labの対応、取込の重複排除、既存記録と下書きの保持、不正な取込の拒否、バックアップ復元、証跡からREADME/ZIPへの出力を自動テストで確認しています。Sitesの公開設定や認証情報、利用者のブラウザー内記録はこのリポジトリに含めません。

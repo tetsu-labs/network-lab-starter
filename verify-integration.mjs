@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {createPractice} from './dist/practice.js';
+import {practiceLabs as labs,practiceOriginals} from './dist/practice-data.js';
+assert.equal(labs.length,13);assert.equal(practiceOriginals.length,34);
+for(let i=0;i<34;i++)assert(labs.some(l=>l.sources.includes(i))||[17,21,24].includes(i));
+const host={records:[{id:'original',passed:true}],practiceDrafts:{}},p=createPractice(host,()=>{},()=>{});
+const a={id:'legacy-1',date:'2026-11-15T01:00:00Z',lab:1,checks:Array(6).fill(true),initial:'PT / PC1 SW1 PC2',config:'config',normal:'show output',symptom:'link failure',cause:'wrong vlan',recovery:'restore vlan',rollback:'restore original',evidence:'https://example.com/evidence',unresolved:'',weakness:'L2',seconds:120,hints:0,unknown:false,tests:labs[0].tests.map(()=>({result:'PASS',actual:'actual evidence'}))};
+assert(p.complete(a));p.mergeBackup({drafts:{1:a},attempts:[a]});assert.equal(host.records.length,2);assert.equal(host.records[1].labId,'PT-01');assert.equal(host.records[1].practice.initial,a.initial);host.records[1].portfolio.readme='KEEP';p.mergeBackup({drafts:{1:{...a,initial:'DO NOT OVERWRITE'}},attempts:[a]});assert.equal(host.records.length,2);assert.equal(host.practiceDrafts[1].initial,a.initial);assert.equal(host.records[1].portfolio.readme,'KEEP');
+const bad=structuredClone(a);bad.id='bad';bad.tests[0].result='未対応';assert(!p.complete(bad));const pending=structuredClone(a);pending.unresolved='未解決';assert(!p.complete(pending));const before=JSON.stringify(host);assert.throws(()=>p.mergeBackup({drafts:{wrong:a},attempts:[{...a,id:'another'}]}));assert.equal(JSON.stringify(host),before);
+const restored=JSON.parse(JSON.stringify(host));const p2=createPractice(restored,()=>{},()=>{});assert.equal(p2.getState().attempts.length,1);assert.equal(p2.getState().drafts[1].initial,a.initial);
+console.log('PASS: 34/13 mapping; migration deduplication; native records; portfolio/draft preservation; completion; atomic invalid import; full-backup round trip');

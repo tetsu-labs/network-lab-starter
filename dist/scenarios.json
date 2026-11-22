@@ -1,0 +1,223 @@
+[
+  {
+    "id": "INC-01",
+    "cat": "OSPF",
+    "title": "隣接関係が一部だけ消失",
+    "lab": "starter Fault B / Lab 14・27",
+    "symptom": "拠点間のpingは通るが、R2とR3のOSPF隣接が消失。次の回線断に備え、冗長性を復旧してください。",
+    "device": "R2",
+    "cmd": "show ip ospf interface GigabitEthernet0/2",
+    "bad": "GigabitEthernet0/2 is up, line protocol is up\nInternet Address 10.0.0.5/30, Area 0\nTimer intervals configured, Hello 20, Dead 40\nAdjacent neighbor count is 0",
+    "good": "GigabitEthernet0/2 is up, line protocol is up\nInternet Address 10.0.0.5/30, Area 0\nTimer intervals configured, Hello 10, Dead 40\nAdjacent neighbor count is 1",
+    "inject": "interface GigabitEthernet0/2\nip ospf hello-interval 20",
+    "fix": "interface GigabitEthernet0/2\nip ospf hello-interval 10",
+    "rollback": "interface GigabitEthernet0/2\nno ip ospf hello-interval",
+    "cause": "R2 Gi0/2のHello intervalが20秒でR3の10秒と不一致。",
+    "hint": "隣接の両端でHello/Deadタイマーを比較する。",
+    "tests": [
+      "R2・R3の隣接FULL",
+      "全ルーターで隣接2件",
+      "PC-HQ → PC-Aの疎通"
+    ],
+    "variant": "core"
+  },
+  {
+    "id": "INC-02",
+    "cat": "ACL",
+    "title": "許可される拠点間通信が遮断",
+    "lab": "starter R3 / Lab 6・28",
+    "symptom": "PC-BからHQへの通信拒否は仕様ですが、許可対象のPC-Aにも届かなくなりました。",
+    "device": "R3",
+    "cmd": "show access-lists BRANCHB-IN",
+    "bad": "Extended IP access list BRANCHB-IN\n 10 deny ip 192.168.30.0 0.0.0.255 any (12 matches)\n 20 permit ip any any",
+    "good": "Extended IP access list BRANCHB-IN\n 10 deny ip 192.168.30.0 0.0.0.255 192.168.10.0 0.0.0.255 (4 matches)\n 20 permit ip any any",
+    "inject": "ip access-list extended BRANCHB-IN\nno 10\n10 deny ip 192.168.30.0 0.0.0.255 any",
+    "fix": "ip access-list extended BRANCHB-IN\nno 10\n10 deny ip 192.168.30.0 0.0.0.255 192.168.10.0 0.0.0.255",
+    "rollback": "ip access-list extended BRANCHB-IN\nno 10\n10 deny ip 192.168.30.0 0.0.0.255 192.168.10.0 0.0.0.255",
+    "cause": "BRANCHB-INの宛先がanyとなり、Branch Aまで拒否。",
+    "hint": "denyカウンタと通信マトリクスを突き合わせる。",
+    "tests": [
+      "PC-B → PC-A許可",
+      "PC-B → HQ拒否を維持",
+      "ACLのdeny/permitカウンタ増加"
+    ],
+    "variant": "core"
+  },
+  {
+    "id": "INC-03",
+    "cat": "経路冗長化",
+    "title": "片系断で通信が途絶",
+    "lab": "starter Fault A / Lab 13・18",
+    "symptom": "R1—R2間を停止するとHQからBranch Aへの通信が失敗。R1—R3—R2の迂回を復旧してください。",
+    "device": "R3",
+    "cmd": "show ip interface brief",
+    "bad": "Interface              IP-Address      Status                 Protocol\nGigabitEthernet0/0     192.168.30.1    up                     up\nGigabitEthernet0/1     10.0.0.10       up                     up\nGigabitEthernet0/2     10.0.0.6        administratively down  down",
+    "good": "Interface              IP-Address      Status                 Protocol\nGigabitEthernet0/0     192.168.30.1    up                     up\nGigabitEthernet0/1     10.0.0.10       up                     up\nGigabitEthernet0/2     10.0.0.6        up                     up",
+    "inject": "interface GigabitEthernet0/2\nshutdown",
+    "fix": "interface GigabitEthernet0/2\nno shutdown",
+    "rollback": "interface GigabitEthernet0/2\nno shutdown",
+    "cause": "R3 Gi0/2が管理停止しており、直接経路断で迂回できない。",
+    "hint": "迂回経路を構成する全インターフェースの状態を確認。",
+    "tests": [
+      "R1 Gi0/1停止中のHQ → PC-A疎通",
+      "tracerouteでR3経由を確認",
+      "最後にR1 Gi0/1をno shutdownで復元"
+    ],
+    "variant": "core"
+  },
+  {
+    "id": "INC-04",
+    "cat": "VLAN",
+    "title": "端末からGatewayへ届かない",
+    "lab": "Lab 2・25",
+    "symptom": "SW1に接続したVLAN10端末だけが192.168.10.1に届きません。物理リンクは正常です。",
+    "device": "SW1",
+    "cmd": "show vlan brief",
+    "bad": "VLAN Name        Status  Ports\n10   SALES       active  Fa0/2\n20   DEV         active  Fa0/1",
+    "good": "VLAN Name        Status  Ports\n10   SALES       active  Fa0/1, Fa0/2\n20   DEV         active",
+    "inject": "interface FastEthernet0/1\nswitchport access vlan 20",
+    "fix": "interface FastEthernet0/1\nswitchport access vlan 10",
+    "rollback": "interface FastEthernet0/1\nswitchport access vlan 10",
+    "cause": "SW1 Fa0/1がVLAN20に誤収容。",
+    "hint": "IPが正しくてもVLAN所属が違えばARPは届かない。",
+    "tests": [
+      "Fa0/1のVLAN10所属",
+      "PCからGatewayへのping",
+      "VLAN20の既存通信を維持"
+    ],
+    "variant": "extension"
+  },
+  {
+    "id": "INC-05",
+    "cat": "VLAN",
+    "title": "隣のスイッチだけ通信不可",
+    "lab": "Lab 3・26",
+    "symptom": "同じSW内のVLAN10端末は疎通しますが、SW間を跨ぐと失敗します。",
+    "device": "SW1",
+    "cmd": "show interfaces trunk",
+    "bad": "Port  Mode  Encapsulation Status    Native vlan\nGi0/1 on    802.1q        trunking  1\nVlans allowed on trunk: 20",
+    "good": "Port  Mode  Encapsulation Status    Native vlan\nGi0/1 on    802.1q        trunking  1\nVlans allowed on trunk: 10,20",
+    "inject": "interface GigabitEthernet0/1\nswitchport trunk allowed vlan 20",
+    "fix": "interface GigabitEthernet0/1\nswitchport trunk allowed vlan add 10",
+    "rollback": "interface GigabitEthernet0/1\nswitchport trunk allowed vlan 10,20",
+    "cause": "Trunkの許可VLANから10が欠落。",
+    "hint": "Trunk状態と許可VLANは別々に確認する。",
+    "tests": [
+      "TrunkでVLAN10/20を許可",
+      "SWを跨ぐVLAN10疎通",
+      "VLAN20疎通の維持"
+    ],
+    "variant": "extension"
+  },
+  {
+    "id": "INC-06",
+    "cat": "STP",
+    "title": "アクセス端末のポートが停止",
+    "lab": "Lab 4・19・26",
+    "symptom": "利用者ポートに一時的にスイッチが接続され、取り外し後も端末が通信できません。接続機器はPCに戻したことを確認済みです。",
+    "device": "SW1",
+    "cmd": "show interfaces status",
+    "bad": "Port    Status        Vlan\nFa0/1   err-disabled  10\nGi0/1   connected     trunk",
+    "good": "Port    Status        Vlan\nFa0/1   connected     10\nGi0/1   connected     trunk",
+    "inject": "interface FastEthernet0/1\nshutdown",
+    "fix": "interface FastEthernet0/1\nshutdown\nno shutdown",
+    "rollback": "interface FastEthernet0/1\nshutdown\nno shutdown",
+    "cause": "BPDU GuardがBPDUを検出してポートをerr-disable。原因機器除去後に再有効化する。",
+    "hint": "ログのBPDU Guardイベントと物理接続を確認。保護機能は無効化しない。",
+    "tests": [
+      "PCのみ接続を確認",
+      "Fa0/1 connected",
+      "BPDU Guardを維持",
+      "Gateway疎通"
+    ],
+    "variant": "extension"
+  },
+  {
+    "id": "INC-07",
+    "cat": "DHCP",
+    "title": "IPアドレスを取得できない",
+    "lab": "Lab 12・25",
+    "symptom": "別セグメントのDHCPサーバー192.168.50.10を使う端末がアドレスを取得できません。固定IPではサーバーへ到達できます。",
+    "device": "R1",
+    "cmd": "show running-config interface GigabitEthernet0/0",
+    "bad": "interface GigabitEthernet0/0\n ip address 192.168.10.1 255.255.255.0\n! ip helper-address not configured",
+    "good": "interface GigabitEthernet0/0\n ip address 192.168.10.1 255.255.255.0\n ip helper-address 192.168.50.10",
+    "inject": "interface GigabitEthernet0/0\nno ip helper-address 192.168.50.10",
+    "fix": "interface GigabitEthernet0/0\nip helper-address 192.168.50.10",
+    "rollback": "interface GigabitEthernet0/0\nip helper-address 192.168.50.10",
+    "cause": "クライアント側IFのDHCP Relay設定が欠落。",
+    "hint": "DHCP Discoverのブロードキャストはルーターを通常越えない。",
+    "tests": [
+      "DHCPを再取得",
+      "IP/Mask/Gateway/DNSの確認",
+      "Gateway・サーバー疎通"
+    ],
+    "variant": "extension"
+  },
+  {
+    "id": "INC-08",
+    "cat": "NAT",
+    "title": "社内通信は正常、外部だけ失敗",
+    "lab": "Lab 7・30",
+    "symptom": "Inside端末から外部サーバーへ到達できません。境界ルーター自身からは到達でき、経路も存在します。",
+    "device": "R1",
+    "cmd": "show ip nat statistics",
+    "bad": "Total active translations: 0\nOutside interfaces: GigabitEthernet0/2\nInside interfaces: \nHits: 0  Misses: 8",
+    "good": "Total active translations: 1\nOutside interfaces: GigabitEthernet0/2\nInside interfaces: GigabitEthernet0/0\nHits: 4  Misses: 1",
+    "inject": "interface GigabitEthernet0/0\nno ip nat inside",
+    "fix": "interface GigabitEthernet0/0\nip nat inside",
+    "rollback": "interface GigabitEthernet0/0\nip nat inside",
+    "cause": "LAN側IFからip nat insideが欠落。",
+    "hint": "経路を確認後、NATのInside/Outsideと変換表を確認する。",
+    "tests": [
+      "端末から外部へ通信発生",
+      "NAT変換エントリ生成",
+      "社内通信維持"
+    ],
+    "variant": "extension"
+  },
+  {
+    "id": "INC-09",
+    "cat": "OSPF",
+    "title": "特定LANの経路だけがない",
+    "lab": "Lab 14・27",
+    "symptom": "OSPF隣接は正常ですが、R1に192.168.20.0/24のOSPF経路がありません。",
+    "device": "R2",
+    "cmd": "show ip protocols",
+    "bad": "Routing Protocol is \"ospf 1\"\nRouting for Networks:\n 10.0.0.0 0.0.0.3 area 0\n 10.0.0.4 0.0.0.3 area 0\nPassive Interface(s): GigabitEthernet0/0",
+    "good": "Routing Protocol is \"ospf 1\"\nRouting for Networks:\n 10.0.0.0 0.0.0.3 area 0\n 10.0.0.4 0.0.0.3 area 0\n 192.168.20.0 0.0.0.255 area 0\nPassive Interface(s): GigabitEthernet0/0",
+    "inject": "router ospf 1\nno network 192.168.20.0 0.0.0.255 area 0",
+    "fix": "router ospf 1\nnetwork 192.168.20.0 0.0.0.255 area 0",
+    "rollback": "router ospf 1\nnetwork 192.168.20.0 0.0.0.255 area 0",
+    "cause": "R2のLAN network文が欠落し、LAN経路が広告されない。",
+    "hint": "隣接がFULLでも全LANが広告されるとは限らない。",
+    "tests": [
+      "R1で192.168.20.0/24のOSPF経路",
+      "HQ → PC-A疎通",
+      "LAN側passiveを維持"
+    ],
+    "variant": "core"
+  },
+  {
+    "id": "INC-10",
+    "cat": "ACL",
+    "title": "ping成功、HTTPS失敗",
+    "lab": "Lab 8・28",
+    "symptom": "PC-AからHQサーバーへpingは通りますが、許可対象のTCP/443通信が遮断されます。",
+    "device": "R1",
+    "cmd": "show access-lists WEB-IN",
+    "bad": "Extended IP access list WEB-IN\n 10 deny tcp 192.168.20.0 0.0.0.255 host 192.168.10.100 eq 443 (8 matches)\n 20 permit ip any any",
+    "good": "Extended IP access list WEB-IN\n 10 permit tcp 192.168.20.0 0.0.0.255 host 192.168.10.100 eq 443 (4 matches)\n 20 permit ip any any",
+    "inject": "ip access-list extended WEB-IN\nno 10\n10 deny tcp 192.168.20.0 0.0.0.255 host 192.168.10.100 eq 443",
+    "fix": "ip access-list extended WEB-IN\nno 10\n10 permit tcp 192.168.20.0 0.0.0.255 host 192.168.10.100 eq 443",
+    "rollback": "ip access-list extended WEB-IN\nno 10\n10 permit tcp 192.168.20.0 0.0.0.255 host 192.168.10.100 eq 443",
+    "cause": "WEB-INのACEが許可すべきHTTPSをdeny。",
+    "hint": "ICMPとTCP/443の通信条件を分けて確認する。",
+    "tests": [
+      "HTTPS許可",
+      "ICMP疎通維持",
+      "不要な通信許可拡大がない"
+    ],
+    "variant": "extension"
+  }
+]
