@@ -1,0 +1,5 @@
+import {getDb} from '../../../db/index';
+import {records} from '../../../db/schema';
+import {eq} from 'drizzle-orm';
+export async function GET(){const rows=await getDb().select().from(records).where(eq(records.id,'workspace'));return Response.json(rows[0]||{payload:null,revision:0});}
+export async function PUT(req:Request){try{const b=await req.json() as {payload:string,revision:number};if(typeof b.payload!=='string'||b.payload.length>3000000||!Number.isInteger(b.revision))return new Response('Invalid data',{status:400});const db=getDb();if(b.revision===0){await db.insert(records).values({id:'workspace',payload:b.payload,revision:1}).onConflictDoNothing();const row=await db.select().from(records).where(eq(records.id,'workspace'));if(row[0]?.payload!==b.payload)return new Response('Conflict',{status:409});return Response.json({revision:1});}const updated=await db.update(records).set({payload:b.payload,revision:b.revision+1}).where(eq(records.revision,b.revision)).returning();if(!updated.length)return new Response('Conflict',{status:409});return Response.json({revision:b.revision+1});}catch{return new Response('Save failed',{status:500});}}
