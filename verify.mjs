@@ -1,3 +1,5 @@
+import {createAWS} from './dist/aws.js';
+import {ensureAWS,validateAWS} from './dist/aws-model.js';
 import {createPractice} from './dist/practice.js';
 import {practiceLabs} from './dist/practice-data.js';
 import fs from 'node:fs';import assert from 'node:assert/strict';
@@ -5,8 +7,8 @@ const data=JSON.parse(fs.readFileSync('dist/scenarios.json'));
 const dummy={style:{},classList:{toggle(){}},addEventListener(){},scrollTo(){},focus(){},click(){},showModal(){},close(){}};
 const doc={querySelector:()=>({...dummy}),querySelectorAll:()=>[],createElement:()=>({...dummy})};let zipBlob;
 const source=fs.readFileSync('dist/app.js','utf8').replace(/^import .*;$/gm,'');
-const api=await new (Object.getPrototypeOf(async function(){}).constructor)('fetch','document','localStorage','location','window','setInterval','setTimeout','URL','createPractice','practiceLabs',source+'\nreturn {normalize,includesConfig,extraUnsafe,causeMatches,newDraft,validate,zip,readme,summary,readiness,nextAction,safeURL,proofText,state,practice,exportfiles};')(
- async()=>({json:async()=>data}),doc,{getItem:()=>null,setItem(){}},{hash:''},{scrollTo(){}},()=>{},()=>{},Object.assign(class extends URL {},{createObjectURL:b=>{zipBlob=b;return 'blob:test'},revokeObjectURL(){}}),createPractice,practiceLabs);
+const api=await new (Object.getPrototypeOf(async function(){}).constructor)('fetch','document','localStorage','location','window','setInterval','setTimeout','URL','createPractice','practiceLabs','createAWS','ensureAWS','validateAWS',source+'\nreturn {normalize,includesConfig,extraUnsafe,causeMatches,newDraft,validate,zip,readme,summary,readiness,nextAction,safeURL,proofText,state,practice,exportfiles};')(
+ async()=>({json:async()=>data}),doc,{getItem:()=>null,setItem(){}},{hash:''},{scrollTo(){}},()=>{},()=>{},Object.assign(class extends URL {},{createObjectURL:b=>{zipBlob=b;return 'blob:test'},revokeObjectURL(){}}),createPractice,practiceLabs,createAWS,ensureAWS,validateAWS);
 for(const l of data){assert(api.includesConfig(l.fix,l.fix));assert(!api.extraUnsafe(l.fix,l.fix));assert(api.extraUnsafe(l.fix+'\nshutdown\nno ip routing',l.fix));assert(api.causeMatches(l.cause,l.id),'cause '+l.id);assert(!api.causeMatches('問題がありました。直しました。',l.id));const d=api.newDraft(l);assert(api.validate(d,l).length>=7);Object.assign(d,{commands:[{command:l.cmd,restored:false},{command:l.cmd,restored:true},{command:'test connectivity',restored:true,time:new Date().toISOString()}],applied:true,cause:l.cause,steps:'事前保存した正常値に復旧し影響範囲を確認する。',evidence:'復旧後のshow出力と端末間の疎通を全て確認した。',rolled:true,rolledAt:Date.now()-1000,rollbackCondition:'復旧確認でNGなら正常設定へ切り戻す。',checks:l.tests.map((_,i)=>i)});assert.equal(api.validate(d,l).length,0,'valid '+l.id);d.mode='Packet Tracer実測';assert(api.validate(d,l).length>0,'PT evidence guard');}
 assert(api.summary().includes('実施済みの成果はまだありません'));
 api.zip({'README.md':api.readme(),'evidence/日本語.txt':'模擬ログ / test'});fs.writeFileSync('/tmp/netlab-verify-export.zip',Buffer.from(await zipBlob.arrayBuffer()));

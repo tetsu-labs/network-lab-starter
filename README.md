@@ -1,4 +1,4 @@
-# NETLAB — Network incident trainer
+# NETLAB — ネットワーク・AWS統合訓練
 
 Private, buildless Sites application for network-lab-starter practice. Serve dist/ as static content. No external JS dependencies.
 
@@ -47,3 +47,33 @@ node verify-integration.mjs
 ```
 
 GitHubへの初回登録には、Sites側の最新版ソース（コミット `2fb6b05`）を使用しました。34課題/13 Labの対応、取込の重複排除、既存記録と下書きの保持、不正な取込の拒否、バックアップ復元、証跡からREADME/ZIPへの出力を自動テストで確認しています。Sitesの公開設定や認証情報、利用者のブラウザー内記録はこのリポジトリに含めません。
+
+
+## AWS統合版・継続更新
+
+このリポジトリをNETLABアプリ本体の継続更新先として使用します。スレッドを整理した後も、ここからソース・更新履歴・検証手順を取得できます。
+
+- 公開中の統合版: https://tetsu-network-fault-lab.kujomomotaro.chatgpt.site/
+- AWS訓練: 同サイトの「AWS訓練」。説明9テーマ、DR比較12問、サービス別18項目。
+- 共通の履歴・証跡・JSONバックアップを使用。ネットワークの34課題・13 Labと既存10障害シナリオを維持。
+- 学習段階はCCNA優先を初期値にし、その後Linux・AWS・Terraformへ進めます。Linux/Terraform単独のLab集はまだありません。
+- 旧AWSサイトのバックアップJSONは、AWS訓練の「旧AWS記録を取り込む」で統合。同じ試行は重複除外し、異なる既存手順は別名で保持します。
+
+### 更新と検証
+
+最新のmainを取得してから変更し、次の検証後にコミットしてください。
+
+```sh
+node --check dist/app.js
+node --check dist/aws.js
+node --check dist/aws-model.js
+node verify.mjs
+node verify-integration.mjs
+node verify-aws.mjs
+```
+
+GitHubへのコミットとSitesへの公開は別の操作です。自動デプロイは設定していません。Sitesを更新する場合は、このリポジトリの確定したソースから公開し、反映したコミットを記録してください。今回のアプリソースはSitesコミット6793488ab0eb94055392cdc1b29c3d811c550c5bのAWS統合版に基づきます。
+
+### データの保全
+
+GitHubに保存するのはアプリのコード・教材・検証コードです。利用者が入力した演習履歴・添付ファイルはブラウザー内にあり、コードをアップロードしても自動保存されません。NETLABの「成果物エクスポート」からJSONバックアップを別途保存してください。認証情報・個人の実施記録・添付をソースへコミットしないでください。
