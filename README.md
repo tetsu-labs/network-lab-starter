@@ -84,3 +84,19 @@ GitHubに保存するのはアプリのコード・教材・検証コードで�
 [apps/nw-career-desk](apps/nw-career-desk) に、NW Career DeskとApply Pilotの応募管理機能を統合したソースを保存しています。NETLABの訓練アプリとは別に起動するサーバー型アプリです。
 
 求人・選考・応募書類・面接改善・検証成果物の紐づけ・旧記録の移行を管理します。実行・検証・データ保全の手順は同フォルダーのREADMEを参照してください。GitHubに含むのはコードで、応募記録や認証情報は含みません。
+
+
+## OSPFの最初の実測検証
+
+[labs/ospf-evidence](labs/ospf-evidence) に既存3拠点Lab用の実行キットを追加しました。正常Configを再利用し、Hello不一致の障害注入・復旧・正常設定への切り戻し・R1—R2断での迂回・最終確認を27項目で記録します。
+
+```sh
+python labs/ospf-evidence/lab.py init ospf-session
+# Packet Tracerで実行し、session.jsonと実測CLI出力、topology.pktを保存
+python labs/ospf-evidence/lab.py report ospf-session --out ospf-report
+python -m unittest discover -s labs/ospf-evidence -p "test_*.py" -v
+```
+
+生成したCHECKLIST.mdから必要なコマンドと保存先を確認できます。未実施・FAIL・証跡不足はINCOMPLETEと判定します。全項目が揃ってもSELF_REPORTED_COMPLETE（本人申告の充足確認）であり、実測の真正性や実技合格を保証しません。実機操作を自動実行する機能や.pkt生成機能はありません。実装テスト12件は合成データで確認しており、Packet Tracer通信試験は未実施です。
+
+この追加はGitHubの実行キットです。公開Webアプリの更新は行っていません。実測結果はNETLABの既存「証拠付き実績」へ登録できます。

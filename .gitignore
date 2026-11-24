@@ -6,3 +6,8 @@
 .DS_Store
 .openai/
 node_modules/
+
+# Locally generated Packet Tracer evidence workspaces
+/ospf-session/
+/ospf-report/
+__pycache__/
