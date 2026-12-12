@@ -23,6 +23,8 @@ def command(args):
 def diagnose(host, port):
     if not host or len(host)>253 or any(c.isspace() for c in host):
         raise ValueError("invalid host")
+    if type(port) is not int or not 1 <= port <= 65535:
+        raise ValueError("invalid port")
     result = {"source":"live-local","target":host,"port":port,"platform":platform.system()}
     result["interfaces"] = command(["ipconfig","/all"] if platform.system()=="Windows" else ["ip","addr"])
     result["routes"] = command(["route","print"] if platform.system()=="Windows" else ["ip","route"])
