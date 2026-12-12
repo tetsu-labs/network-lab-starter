@@ -264,6 +264,11 @@ def close_action(root, action_id, check_id):
     write_session(root, data)
 
 def main():
+    # Saved evidence and redirected Japanese CLI output use UTF-8 on every OS.
+    import sys
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, 'reconfigure'):
+            stream.reconfigure(encoding='utf-8')
     ap=argparse.ArgumentParser(description=__doc__)
     sub=ap.add_subparsers(dest='action',required=True)
     sub.add_parser('init').add_argument('folder',type=Path)

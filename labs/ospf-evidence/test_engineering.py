@@ -1,4 +1,5 @@
 import json
+import os
 import subprocess
 import sys
 import unittest
@@ -126,12 +127,20 @@ class EngineeringTests(unittest.TestCase):
         spec = self.spec('fault.timers-R2')
         src = self.root.parent/'timers.txt';src.write_text(test_lab.synthetic_output(spec),encoding='utf-8')
         cmd = [sys.executable, script, 'record', str(self.root), spec['id'], '--input', str(src), '--status', 'PASS', '--note', 'SYNTHETIC TEST ONLY']
-        self.assertEqual(subprocess.run(cmd,capture_output=True).returncode,0)
+        completed = subprocess.run(cmd,capture_output=True)
+        self.assertEqual(completed.returncode,0,completed.stderr.decode('utf-8',errors='replace'))
         cmd = [sys.executable, script, 'report', str(self.root), '--out', str(self.root.parent/'report')]
         self.assertEqual(subprocess.run(cmd,capture_output=True).returncode,2)
-        manifest = json.loads((self.root.parent/'report/manifest.json').read_text())
+        manifest = json.loads((self.root.parent/'report/manifest.json').read_text(encoding='utf-8'))
         self.assertFalse(manifest['independent_verification'])
         self.assertEqual(manifest['assertions'][0]['status'], 'PASS')
+
+    def test_cli_redirected_output_is_utf8_with_legacy_encoding(self):
+        folder = self.root.parent / 'redirected'
+        completed = subprocess.run([sys.executable, str(Path(lab.__file__)), 'init', str(folder)],
+            capture_output=True, env={**os.environ, 'PYTHONIOENCODING': 'cp1252'})
+        self.assertEqual(completed.returncode, 0, completed.stderr.decode('utf-8', errors='replace'))
+        self.assertIn('未実施の作業フォルダー', completed.stdout.decode('utf-8'))
 
 if __name__ == '__main__':
     unittest.main()
