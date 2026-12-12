@@ -4,6 +4,8 @@ import argparse
 import hashlib
 import json
 import re
+import os
+from observations import neighbors, validate_output
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -72,7 +74,8 @@ def init(root):
                 software_version='', operator='', started_at='', finished_at='',
                 hints_used=0, cause='', recovery_steps='', rollback_condition='',
                 outage_observation='', limitations='', pkt_file='topology.pkt',
-                checks=[dict(id=s['id'], status='NOT_RUN', note='') for s in SPECS])
+                checks=[dict(id=s['id'], status='NOT_RUN', note='') for s in SPECS],
+                diagnosis_log=[], follow_ups=[])
     (root/'session.json').write_text(json.dumps(data, ensure_ascii=False, indent=2)+'\n', encoding='utf-8')
     (root/'INCIDENT.md').write_text('# 実測障害記録（未実施）\n\nsession.jsonと各CLI出力を記録し、reportコマンドで報告書を生成してください。\n', encoding='utf-8')
     return data
@@ -89,17 +92,30 @@ def load(root):
         raise ValueError('試験IDの欠落・重複・未知の項目があります')
     if any(r.get('status') not in ('NOT_RUN','PASS','FAIL') or not isinstance(r.get('note',''),str) for r in rows):
         raise ValueError('試験判定はNOT_RUN / PASS / FAILです')
+    logs=data.get('diagnosis_log', [])
+    actions=data.get('follow_ups', [])
+    if not isinstance(logs,list) or not isinstance(actions,list):
+        raise ValueError('仮説ログと再発防止策は配列で指定してください')
+    for step in logs:
+        if not isinstance(step,dict) or step.get('check_id') not in ids or any(not isinstance(step.get(k),str) or not step[k].strip() for k in ('at','hypothesis','observation','conclusion')):
+            raise ValueError('仮説ログの形式が不正です')
+    seen=set()
+    from datetime import date
+    for action in actions:
+        if not isinstance(action,dict) or any(not isinstance(action.get(k),str) or not action[k].strip() for k in ('id','owner','due','priority','acceptance','status')):
+            raise ValueError('再発防止策の形式が不正です')
+        if action['id'] in seen or action['priority'] not in ('P0','P1','P2') or action['status'] not in ('OPEN','DONE_SELF_REPORTED'):
+            raise ValueError('再発防止策のID・優先度・状態が不正です')
+        date.fromisoformat(action['due']);seen.add(action['id'])
+        if action['status']=='DONE_SELF_REPORTED' and action.get('evidence') not in ids:
+            raise ValueError('完了した再発防止策に再試験の参照がありません')
     return data
 
-def neighbors(text):
-    # Only lines with an OSPF neighbor ID in column 1 and FULL in the state count.
-    return sorted(set(m.group(1) for line in text.splitlines()
-                      if (m:=re.match(r'^\s*(\d+\.\d+\.\d+\.\d+)\s+\d+\s+FULL(?:/\S+)?\s+',line))))
 
 def review(root):
     data=load(root)
     rows={r['id']:r for r in data['checks']}
-    issues=[]; manifest=[]; results=[]
+    issues=[]; manifest=[]; results=[]; assertions=[]
     for field in ('operator','software_version','cause','recovery_steps','rollback_condition','outage_observation'):
         if not isinstance(data.get(field),str) or not data[field].strip():
             issues.append(f'未記録: {field}')
@@ -124,15 +140,15 @@ def review(root):
             issues.append(f'証跡未保存: {spec["file"]}')
         else:
             raw=p.read_bytes();text=raw.decode('utf-8-sig',errors='replace')
+            if row.get('sha256') and row['sha256'] != hashlib.sha256(raw).hexdigest():
+                issues.append(f"{spec['id']}: record後に証跡が変更されています")
             manifest.append(dict(path=spec['file'],bytes=len(raw),sha256=hashlib.sha256(raw).hexdigest()))
             if len(text.strip())<20 or text.strip().lower() in ('todo','not run'):
                 issues.append(f'{spec["id"]}: CLI出力が不足')
-            if 'neighbors-' in spec['id']:
-                expected=sorted(v for k,v in RID.items() if k!=spec['device'])
-                if spec['stage'] in ('fault','failover'):
-                    expected=['1.1.1.1'] if spec['stage']=='fault' else ['3.3.3.3']
-                if neighbors(text)!=expected:
-                    issues.append(f'{spec["id"]}: FULL隣接の抜粋が期待集合と一致しません（手動再確認）')
+            assertion = dict(id=spec['id'], **validate_output(spec, text))
+            assertions.append(assertion)
+            if assertion['status'] != 'PASS':
+                issues.append(f"{spec['id']}: {assertion['status']} / {assertion['reason']}")
         results.append({**spec,**row})
     pkt=inside(root,data.get('pkt_file'))
     if pkt.suffix.lower()!='.pkt' or not pkt.is_file() or not pkt.stat().st_size:
@@ -142,7 +158,7 @@ def review(root):
     return dict(schema=1, generated=now(), classification='SELF_REPORTED_COMPLETE' if not issues else 'INCOMPLETE',
                 independent_verification=False, packet_tracer_executed_by_tool=False,
                 seconds=seconds, hints=h, total=len(SPECS), passed=sum(r['status']=='PASS' for r in rows.values()),
-                issues=issues, files=manifest, checks=results, session=data)
+                issues=issues, files=manifest, checks=results, assertions=assertions, session=data)
 
 def report(root, output):
     result=review(root)
@@ -163,18 +179,112 @@ def report(root, output):
            '\n## 要確認\n'+('\n'.join('- '+s for s in result['issues']) or '充足チェック上の不足なし。第三者検証は未実施。'),
            '\n## 証跡一覧\n|項目|本人判定|ファイル|\n|---|---|---|']
     lines += [f'|{r["id"]}|{r["status"]}|{r["file"]}|' for r in result['checks']]
+    lines += ['\n## 自動比較（保存テキストに対する検査）', '|項目|結果|根拠|', '|---|---|---|']
+    lines += [f"|{r['id']}|{r['status']}|{r['reason']}|" for r in result['assertions']]
+    lines += ['\n## 仮説・観測・判断の時系列']
+    for step in d.get('diagnosis_log', []):
+        lines.append(f"- {step['at']} / {step['check_id']} / 仮説: {step['hypothesis']} / 観測: {step['observation']} / 判断: {step['conclusion']}")
+    lines += ['\n## 再発防止策（本人が記入）', '|ID|優先度|担当|期限|状態|検証可能な完了条件|', '|---|---|---|---|---|---|']
+    for action in d.get('follow_ups', []):
+        lines.append(f"|{action['id']}|{action['priority']}|{action['owner']}|{action['due']}|{action['status']}|{action['acceptance']}|")
+    if not d.get('follow_ups'):
+        lines.append('未記録。原因を防ぐ設定チェックや再試験を、担当・期限・完了条件とともに記入してください。')
     (output/'REPORT.md').write_text('\n'.join(lines)+'\n',encoding='utf-8')
     return result
+
+
+def write_session(root, data):
+    # Serialize before writing, then atomically replace only the session file.
+    raw = json.dumps(data, ensure_ascii=False, indent=2) + '\n'
+    tmp = root / 'session.json.tmp'
+    tmp.write_text(raw, encoding='utf-8')
+    os.replace(tmp, root / 'session.json')
+
+
+def record(root, check_id, source, status, note, replace=False):
+    data = load(root)
+    spec = next((s for s in SPECS if s['id'] == check_id), None)
+    if spec is None or status not in ('NOT_RUN', 'PASS', 'FAIL') or not note.strip():
+        raise ValueError('既知の試験ID・判定・観測根拠を指定してください')
+    raw = source.read_bytes()
+    text = raw.decode('utf-8-sig', errors='strict')
+    assertion = validate_output(spec, text)
+    if status == 'PASS' and assertion['status'] != 'PASS':
+        raise ValueError(f"PASSを記録できません: {assertion['status']} / {assertion['reason']}")
+    dest = inside(root, spec['file'])
+    if dest.exists() and not replace:
+        raise ValueError('既存の証跡があります。再測定を置換する場合だけ--replaceを指定してください')
+    if source.resolve() == dest.resolve():
+        raise ValueError('入力には別のCLI出力ファイルを指定してください')
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_bytes(raw)
+    row = next(r for r in data['checks'] if r['id'] == check_id)
+    row.update(status=status, note=note.strip(), recorded_at=now(), sha256=hashlib.sha256(raw).hexdigest())
+    write_session(root, data)
+    return assertion
+
+
+def hypothesis(root, check_id, statement, observation, conclusion):
+    data = load(root)
+    if check_id not in {s['id'] for s in SPECS} or not all(isinstance(v, str) and v.strip() for v in (statement, observation, conclusion)):
+        raise ValueError('試験ID・仮説・観測・判断を記録してください')
+    data.setdefault('diagnosis_log', []).append(dict(at=now(), check_id=check_id,
+        hypothesis=statement.strip(), observation=observation.strip(), conclusion=conclusion.strip()))
+    write_session(root, data)
+
+
+def follow_up(root, action_id, owner, due, priority, acceptance):
+    data = load(root)
+    if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_-]{0,39}', action_id) or not owner.strip() or not acceptance.strip():
+        raise ValueError('再発防止策のID・担当・検証可能な完了条件が必要です')
+    from datetime import date
+    date.fromisoformat(due)
+    if priority not in ('P0', 'P1', 'P2'):
+        raise ValueError('優先度はP0/P1/P2です')
+    if any(a['id'] == action_id for a in data.get('follow_ups', [])):
+        raise ValueError('同じIDの再発防止策があります')
+    data.setdefault('follow_ups', []).append(dict(id=action_id, owner=owner.strip(), due=due,
+        priority=priority, acceptance=acceptance.strip(), status='OPEN'))
+    write_session(root, data)
+
+
+def close_action(root, action_id, check_id):
+    data = load(root)
+    action = next((a for a in data.get('follow_ups', []) if a['id'] == action_id), None)
+    spec = next((s for s in SPECS if s['id'] == check_id), None)
+    row = next((r for r in data['checks'] if r['id'] == check_id), None)
+    if action is None or spec is None or row['status'] != 'PASS':
+        raise ValueError('再発防止策と、再試験のPASS記録を指定してください')
+    path = inside(root, spec['file'])
+    if not path.is_file() or validate_output(spec, path.read_text(encoding='utf-8-sig'))['status'] != 'PASS':
+        raise ValueError('再試験の出力を確認できません')
+    if row.get('sha256') != hashlib.sha256(path.read_bytes()).hexdigest():
+        raise ValueError('record後に証跡が変更されています。再確認してください')
+    action.update(status='DONE_SELF_REPORTED', evidence=check_id, closed_at=now())
+    write_session(root, data)
 
 def main():
     ap=argparse.ArgumentParser(description=__doc__)
     sub=ap.add_subparsers(dest='action',required=True)
     sub.add_parser('init').add_argument('folder',type=Path)
     r=sub.add_parser('report');r.add_argument('folder',type=Path);r.add_argument('--out',type=Path,required=True)
+    c=sub.add_parser('record');c.add_argument('folder',type=Path);c.add_argument('check_id');c.add_argument('--input',type=Path,required=True);c.add_argument('--status',choices=['PASS','FAIL','NOT_RUN'],required=True);c.add_argument('--note',required=True);c.add_argument('--replace',action='store_true')
+    h=sub.add_parser('hypothesis');h.add_argument('folder',type=Path);h.add_argument('check_id');h.add_argument('--statement',required=True);h.add_argument('--observation',required=True);h.add_argument('--conclusion',required=True)
+    a=sub.add_parser('action');a.add_argument('folder',type=Path);a.add_argument('action_id');a.add_argument('--owner',required=True);a.add_argument('--due',required=True);a.add_argument('--priority',choices=['P0','P1','P2'],default='P1');a.add_argument('--acceptance',required=True)
+    a=sub.add_parser('close-action');a.add_argument('folder',type=Path);a.add_argument('action_id');a.add_argument('--check',required=True)
     args=ap.parse_args()
     try:
         if args.action=='init':
             init(args.folder);print(f'未実施の作業フォルダーを作成: {args.folder}');return 0
+        if args.action=='record':
+            a=record(args.folder,args.check_id,args.input,args.status,args.note,args.replace)
+            print(f"記録済み / 保存出力の比較: {a['status']} / {a['reason']}");return 0
+        if args.action=='hypothesis':
+            hypothesis(args.folder,args.check_id,args.statement,args.observation,args.conclusion);print('仮説・観測・判断を追記しました');return 0
+        if args.action=='action':
+            follow_up(args.folder,args.action_id,args.owner,args.due,args.priority,args.acceptance);print('再発防止策をOPENで登録しました');return 0
+        if args.action=='close-action':
+            close_action(args.folder,args.action_id,args.check);print('再試験の記録に基づき本人完了として記録しました');return 0
         result=report(args.folder,args.out)
         print(f'{result["classification"]}: 本人申告PASS {result["passed"]}/{result["total"]} / 不足 {len(result["issues"])}件')
         return 0 if not result['issues'] else 2
@@ -182,3 +292,4 @@ def main():
         ap.exit(1,f'エラー: {e}\n')
 if __name__=='__main__':
     raise SystemExit(main())
+

@@ -91,7 +91,7 @@ python labs/ospf-evidence/lab.py report ospf-session --out ospf-report
 - `INCOMPLETE`（終了コード2）：未記録、未実施、FAIL、証跡不足、隣接ID不一致など。
 - `SELF_REPORTED_COMPLETE`（終了コード0）：必須情報・ファイルがあり、本人の全判定がPASS。**第三者検証済み、実技合格、真正性保証という意味ではありません。**
 - `.pkt`は非空ファイルの存在のみ確認し、内部の構成・疎通を解析しません。
-- 自動解析はOSPF FULL行の限定的な抜粋チェックです。経路、ACL、ping、タイマーの意味は本人・レビュー担当がコマンドの全文と照合してください。
+- 全27項目についてFULL隣接ID、ping、Helloタイマー、迂回経路、tracert、ACLカウンタ差分を期待値と比較します。未対応の書式はREVIEW_REQUIREDとし、PASSにしません。解析結果は保存テキストの比較であり、実行証明ではありません。全文は本人・レビュー担当が照合してください。
 - `ospf-report/REPORT.md`：原因、復旧・切り戻し、所要時間、本人申告PASS数、未解決事項。
 - `ospf-report/manifest.json`：証跡のSHA-256、ファイルサイズ、チェック項目。後の変更は再生成したハッシュと比較できます。署名・改ざん防止・実行証明ではありません。
 
@@ -104,3 +104,32 @@ python -m unittest discover -s labs/ospf-evidence -p "test_*.py" -v
 ```
 
 テスト内のCLIログと.pktバイト列は明示的な合成データです。Packet Tracerの実測や本人の達成実績に算入しません。
+
+
+## 測定から再発防止まで
+
+実機で採取したUTF-8ログを1測定ずつ渡します。入力ファイルは本人が作成してください。
+
+```sh
+python labs/ospf-evidence/lab.py record ospf-session fault.timers-R2 --input R2-timers.txt --status PASS --note "障害時のHello 20を確認"
+python labs/ospf-evidence/lab.py hypothesis ospf-session fault.timers-R2 --statement "両端Hello不一致" --observation "R2=20、R3=10" --conclusion "隣接断の原因候補"
+python labs/ospf-evidence/lab.py action ospf-session timer-check --owner tetsu --due 2026-12-20 --priority P1 --acceptance "正常Config復元後にR2のFULL隣接2件を再確認する"
+# 復旧後、実測ログを別ファイルに採取して記録する
+python labs/ospf-evidence/lab.py record ospf-session final.neighbors-R2 --input R2-final.txt --status PASS --note "正常復元後に隣接2件を再確認"
+python labs/ospf-evidence/lab.py close-action ospf-session timer-check --check final.neighbors-R2
+python labs/ospf-evidence/lab.py report ospf-session --out ospf-report
+```
+
+例の値は書式説明で、実測結果ではありません。`record`は期待値不一致・未対応書式のPASS記録を拒否します。既存ログの置換は明示的な`--replace`が必要です。SHA-256で記録後の内容変更を検出します。旧schema 1の記録も読み込めます。
+
+ACL試験は次の区切りを使い、同じdeny行のカウンタ増加とPC-B→HQの拒否を一緒に保存します。単なる過去の非ゼロカウンタでは合格しません。
+
+```text
+=== ACL BEFORE ===
+（R3のshow access-lists BRANCHB-IN出力）
+（PC-Bから192.168.10.10へのping 1回分の出力）
+=== ACL AFTER ===
+（同じACLの再取得出力）
+```
+
+仮説は追記式です。再発防止策には担当・期限・優先度・完了条件を記録し、保存ログの再比較とハッシュ一致がある場合のみ本人完了にできます。指定した再試験が完了条件を満たすかはレビューが必要です。報告書には自動比較・判断経緯・再発防止策を含めます。

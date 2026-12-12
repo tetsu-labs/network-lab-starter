@@ -97,6 +97,17 @@ python labs/ospf-evidence/lab.py report ospf-session --out ospf-report
 python -m unittest discover -s labs/ospf-evidence -p "test_*.py" -v
 ```
 
-生成したCHECKLIST.mdから必要なコマンドと保存先を確認できます。未実施・FAIL・証跡不足はINCOMPLETEと判定します。全項目が揃ってもSELF_REPORTED_COMPLETE（本人申告の充足確認）であり、実測の真正性や実技合格を保証しません。実機操作を自動実行する機能や.pkt生成機能はありません。実装テスト12件は合成データで確認しており、Packet Tracer通信試験は未実施です。
+生成したCHECKLIST.mdから必要なコマンドと保存先を確認できます。未実施・FAIL・証跡不足はINCOMPLETEと判定します。全項目が揃ってもSELF_REPORTED_COMPLETE（本人申告の充足確認）であり、実測の真正性や実技合格を保証しません。実機操作を自動実行する機能や.pkt生成機能はありません。実装テスト26件は合成データで確認しており、Packet Tracer通信試験は未実施です。
 
 この追加はGitHubの実行キットです。公開Webアプリの更新は行っていません。実測結果はNETLABの既存「証拠付き実績」へ登録できます。
+
+
+## 重複整理と継続開発
+
+[統合状況と正本](docs/netlab-integration-map.md)に、統合済み・設計のみ・別ブランチの範囲を整理しています。[開発・障害検証の手順](docs/engineering-practice.md)に従い、仮説→実測→期待値比較→復旧→再試験→再発防止を記録します。
+
+```sh
+python scripts/verify.py
+```
+
+Node.js 22とPython 3.12をCIの検証基準にします。ローカルとGitHub Actionsで同じコマンドを使用し、アプリの既存3検証スイートとOSPF記録キット26テストを確認します。CIはWindows/Linuxで実行する設定です。通信機器やAWSには接続しません。

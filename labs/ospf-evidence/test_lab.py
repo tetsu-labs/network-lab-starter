@@ -6,6 +6,30 @@ from pathlib import Path
 s=importlib.util.spec_from_file_location('lab',Path(__file__).with_name('lab.py'))
 lab=importlib.util.module_from_spec(s);s.loader.exec_module(lab)
 
+def synthetic_output(spec):
+    # All outputs in this function are synthetic fixtures, never PT execution.
+    name=spec['id'];stage=spec['stage']
+    text='SYNTHETIC UNIT TEST ONLY\n'+spec['command']+'\n'
+    if 'neighbors-' in name:
+        ids=[v for k,v in lab.RID.items() if k!=spec['device']]
+        if stage=='fault':ids=['1.1.1.1']
+        if stage=='failover':ids=['3.3.3.3']
+        return text+'Neighbor ID Pri State Dead Time Address Interface\n'+'\n'.join(f'{id} 1 FULL/DR 00:00:31 10.0.0.1 Gi0/1' for id in ids)
+    if 'ping-HQ-A' in name:
+        return text+'Pinging 192.168.20.10\nPackets: Sent = 4, Received = 4, Lost = 0 (0% loss)\n'
+    if 'timers-' in name:
+        address='10.0.0.5' if spec['device']=='R2' else '10.0.0.6'
+        hello=20 if spec['device']=='R2' else 10
+        return text+f'GigabitEthernet0/2 is up, line protocol is up\nInternet Address {address}/30, Area 0\nTimer intervals configured, Hello {hello}, Dead 40, Wait 40\n'
+    if 'route-R1' in name:
+        return text+'O 192.168.20.0/24 [110/3] via 10.0.0.10, 00:01:01, GigabitEthernet0/2\n'
+    if 'trace-HQ-A' in name:
+        return text+'Tracing route to 192.168.20.10\n1 1 ms 192.168.10.1\n2 1 ms 10.0.0.10\n3 1 ms 10.0.0.5\n4 1 ms 192.168.20.10\n'
+    if 'acl-B-HQ' in name:
+        acl='Extended IP access list BRANCHB-IN\n 10 deny ip 192.168.30.0 0.0.0.255 192.168.10.0 0.0.0.255 ({count} matches)\n 20 permit ip any any\n'
+        return text+'=== ACL BEFORE ===\n'+acl.format(count=2)+'PC-B> ping 192.168.10.10\nPackets: Sent = 4, Received = 0, Lost = 4 (100% loss)\n=== ACL AFTER ===\n'+acl.format(count=6)
+    raise AssertionError(spec)
+
 class EvidenceTests(unittest.TestCase):
     def setUp(self):
         self.tmp=tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup)
@@ -16,12 +40,7 @@ class EvidenceTests(unittest.TestCase):
         self.data.update(operator='SYNTHETIC UNIT TEST ONLY',software_version='synthetic',started_at='2026-11-25T10:00:00+09:00',finished_at='2026-11-25T10:05:00+09:00',cause='fixture',recovery_steps='fixture',rollback_condition='fixture',outage_observation='fixture')
         for spec,row in zip(lab.SPECS,self.data['checks']):
             row.update(status='PASS',note='Synthetic assertion, NOT real device evidence')
-            text='SYNTHETIC UNIT TEST ONLY\n'+spec['command']+'\n'+'fixture output\n'
-            if 'neighbors-' in spec['id']:
-                ids=[v for k,v in lab.RID.items() if k!=spec['device']]
-                if spec['stage']=='fault':ids=['1.1.1.1']
-                if spec['stage']=='failover':ids=['3.3.3.3']
-                text+='\n'.join(f'{id} 1 FULL/DR 00:00:31 10.0.0.1 GigabitEthernet0/1' for id in ids)
+            text=synthetic_output(spec)
             lab.inside(self.root,spec['file']).write_text(text,encoding='utf-8')
         (self.root/'topology.pkt').write_bytes(b'SYNTHETIC NOT A REAL PACKET TRACER FILE')
         self.write()
@@ -47,7 +66,9 @@ class EvidenceTests(unittest.TestCase):
     def test_escape_and_symlink_rejected(self):
         self.fill_synthetic();self.data['pkt_file']='../escape.pkt';self.write()
         with self.assertRaises(ValueError):lab.review(self.root)
-        p=self.root/'evidence/final/neighbors-R1.txt';p.unlink();p.symlink_to(Path(self.tmp.name)/'outside')
+        p=self.root/'evidence/final/neighbors-R1.txt';p.unlink()
+        try:p.symlink_to(Path(self.tmp.name)/'outside')
+        except OSError:self.skipTest('symlink creation is not available on this host')
         with self.assertRaises(ValueError):lab.inside(self.root,'evidence/final/neighbors-R1.txt')
     def test_hash_changes_after_edit(self):
         self.fill_synthetic();a=lab.review(self.root)['files'][0]['sha256']
@@ -70,3 +91,4 @@ class EvidenceTests(unittest.TestCase):
         issues=lab.review(self.root)['issues'];self.assertTrue(any('.pkt' in i for i in issues));self.assertTrue(any('hints' in i for i in issues))
 
 if __name__=='__main__':unittest.main()
+

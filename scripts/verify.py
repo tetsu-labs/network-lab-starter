@@ -1,0 +1,26 @@
+"""Run NETLAB software checks locally and in CI; no device or cloud access."""
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def main():
+    commands = [['node', '--check', str(p.relative_to(ROOT))] for p in sorted((ROOT/'dist').glob('*.js'))]
+    commands += [['node', name] for name in ('verify.mjs', 'verify-integration.mjs', 'verify-aws.mjs')]
+    commands += [[sys.executable, '-m', 'unittest', 'discover', '-s', 'labs/ospf-evidence', '-p', 'test_*.py', '-v']]
+    for command in commands:
+        print('Running: ' + ' '.join(command), flush=True)
+        try:
+            result = subprocess.run(command, cwd=ROOT)
+        except OSError as e:
+            print(str(e), file=sys.stderr)
+            return 1
+        if result.returncode:
+            return result.returncode
+    print('PASS: NETLAB software checks. Packet Tracer / AWS execution is not included.')
+    return 0
+
+if __name__ == '__main__':
+    raise SystemExit(main())
