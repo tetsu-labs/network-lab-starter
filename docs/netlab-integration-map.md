@@ -8,14 +8,14 @@
 |旧AWS訓練|訓練履歴・証跡・成果説明|`dist/aws*.js`へ統合済み。説明9テーマ/DR12問/18項目。旧JSON取込・重複除外あり|新規アプリを増やさず既存AWSタブへ追加|
 |OSPF実測キット|INC-01、3拠点Lab、証跡管理|`labs/ospf-evidence/`。既存Configを使うローカル実行・記録補助。27確認項目|NETLABへ結果を転記。Webの自動実機操作ではない|
 |NW Career Desk / Apply Pilot|応募管理・成果物の求人への紐づけ|`apps/nw-career-desk/`に統合版ソース。NETLABとは別起動|応募機能はここ、技術評価はNETLAB|
-|Evidence Folio追加統合|証跡・ポートフォリオ|`docs/evidence-folio-integration.md`は統合指示書。追加仕様の実装・個人データ移行は未確認|既存の証拠付き実績との不足差分を先に確認|
-|InfraDoctor v0.1|診断・ログ・Lab|`infra-doctor-v01`ブランチの`apps/infra-doctor/`。main未統合|必要な差分をレビューしてから統合。現時点で統合済みと数えない|
+|Evidence Folio追加統合|証跡・ポートフォリオ|Career Deskの既存evidenceへ機能統合。旧JSONプレビュー・重複/競合/添付保持と4形式出力を実装。個人データは未移行|Career Deskへ旧JSONを取り込む。旧サイトは維持|
+|InfraDoctor v0.1|診断・ログ・Lab|`apps/infra-doctor/`をmainへ採用し、NETLABの診断ログ取込・既存実技記録へ接続|診断候補は未検証扱い。実技の合格数には加算しない|
 
 ## 記録の扱い
 
 mainにコードがあることと、利用者の履歴や添付ファイルの移行完了は同じではありません。履歴はブラウザー内で保持されます。移行前後のJSONバックアップを保存し、件数・重複・競合保持を確認します。個人記録や認証情報はGitへ含めません。
 
-GitHub更新と公開サイトへの反映も別です。今回の保存ログ判定・再発防止記録・CI追加はCLI/開発基盤の変更で、公開画面の変更やSites再公開を含みません。
+GitHub更新と公開サイトへの反映も別です。前回の保存ログ判定・再発防止記録・CI追加はCLI/開発基盤の変更。今回の統合はCareer DeskとNETLABの既存サイトを更新する対象です。公開版とデータ移行状態は下記に記録します。
 
 ## 次の機能を追加する基準
 
@@ -50,3 +50,19 @@ OSPF障害1件をPacket Tracerで実施し、上記の証跡一式を揃えて�
 - 就職活動はこれらの達成まで延期しない。OSS実績を商用職歴と同一視しない。
 
 既存の資格・自宅Lab・未知障害10件中8件の目標は変更せず、新規アプリも作らない。
+
+
+## 機能統合の接続（2026-12-12）
+
+`InfraDoctor CLI → 診断JSON → NETLABの診断ログ → 既存実技記録 → Career Desk用JSON → Career Deskの成果物と応募用説明` の順で再利用する。原本は各既存アプリで管理し、自動同期や旧サイトの削除は行わない。
+
+NETLABの「成果物エクスポート → Career Desk用JSON」を、Career Deskの「検証・成果物 → 旧Evidence FolioのJSONを取り込む」へ渡せる。AWS説明と診断候補をネットワーク実技合格として転記しない。診断ログはJSON全体バックアップと成果物ZIPのdiagnostics/に含む。紐づけは既存記録IDへの参照であり、設定や採点の変更ではない。
+
+InfraDoctorはブランチの4ファイルだけを採用し、旧ブランチからmain全体を置換しない。`incident_triage.py`のルールは元のまま。CLIのJSONファイル出力、上書き拒否、UTF-8対応を加えた。CIでは外部への実診断を実行しない。
+
+### 今回の公開用ソース
+
+- NETLAB: `5b44a4d01488b8e346aec2760a66e36333fe9260`
+- Career Desk: `4d0d000e9ac7ce862ea87d4b09c9a4a92081038d`
+
+両方とも同じ既存Site・本人限定の公開範囲を維持。Career Deskの既存D1を継続使用し、本番DBの削除や再作成は行わない。公開処理の成功は別途確認する。個人の旧Folio JSON・NETLAB実測記録の移行は未実施。

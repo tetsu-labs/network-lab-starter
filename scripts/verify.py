@@ -8,8 +8,11 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def main():
     commands = [['node', '--check', str(p.relative_to(ROOT))] for p in sorted((ROOT/'dist').glob('*.js'))]
-    commands += [['node', name] for name in ('verify.mjs', 'verify-integration.mjs', 'verify-aws.mjs')]
+    commands += [['node', name] for name in ('verify-integration.mjs', 'verify-aws.mjs','verify-diagnostics.mjs')]
+    commands += [['node', '--experimental-strip-types', 'verify-bridge.mjs']]
     commands += [[sys.executable, '-m', 'unittest', 'discover', '-s', 'labs/ospf-evidence', '-p', 'test_*.py', '-v']]
+    commands += [['node', '--experimental-strip-types', '--test', 'apps/nw-career-desk/tests/application.mjs', 'apps/nw-career-desk/tests/folio.mjs']]
+    commands += [[sys.executable, '-m', 'unittest', 'discover', '-s', 'apps/infra-doctor', '-p', 'test_*.py', '-v']]
     for command in commands:
         print('Running: ' + ' '.join(command), flush=True)
         try:
@@ -24,3 +27,4 @@ def main():
 
 if __name__ == '__main__':
     raise SystemExit(main())
+

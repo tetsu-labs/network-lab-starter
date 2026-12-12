@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {validateDiagnostic,validateDiagnostics,prepareDiagnostic,mergeDiagnostics,relatedLabs} from './dist/diagnostics.js';
+const raw={schema_version:1,source:'imported-log',event_count:1,events:[{timestamp:'2026-12-12T12:00:00Z',host:'R1',severity:'CRITICAL',message:'OSPF neighbor down',category:'OSPF_NEIGHBOR_DOWN',diagnostic_command:'show ip ospf neighbor',guidance:'Check timers',status:'UNVERIFIED'}]};
+const host={records:[{id:'original',passed:true}],exam:{results:[{passed:true}]},diagnostics:[]};const before=JSON.stringify(host);
+const rows=await prepareDiagnostic(host.diagnostics,raw);assert.equal(rows.length,1);assert.equal(JSON.stringify(host),before);assert.equal((await prepareDiagnostic(rows,structuredClone(raw))).length,1);const reordered=Object.fromEntries(Object.entries(raw).reverse());assert.equal((await prepareDiagnostic(rows,reordered)).length,1);
+assert.throws(()=>validateDiagnostic({...raw,events:[{...raw.events[0],status:'PASS'}]}));assert.throws(()=>validateDiagnostic({schema:1,items:[]}));assert.throws(()=>validateDiagnostics([{...rows[0],id:'invalid'}]));assert.throws(()=>mergeDiagnostics(rows,[{...rows[0],raw:{...raw,event_count:0,events:[]}}]));
+const reimport=mergeDiagnostics(rows,JSON.parse(JSON.stringify(rows)));assert.equal(reimport.length,1);reimport[0].recordId='original';assert.equal(mergeDiagnostics(reimport,rows)[0].recordId,'original');
+assert(relatedLabs(raw,JSON.parse(fs.readFileSync('dist/scenarios.json','utf8'))).some(l=>l.cat==='OSPF'));
+console.log('PASS: diagnostic validation; canonical deduplication; raw conflict protection; backup roundtrip; no score mutation; existing Lab mapping');

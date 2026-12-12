@@ -111,3 +111,14 @@ python scripts/verify.py
 ```
 
 Node.js 22とPython 3.12をCIの検証基準にします。ローカルとGitHub Actionsで同じコマンドを使用し、アプリの既存3検証スイートとOSPF記録キット27テストを確認します。CIはWindows/Linuxで実行する設定です。通信機器やAWSには接続しません。
+
+
+## Evidence Folio・InfraDoctor機能統合（2026-12-12）
+
+- Career Deskの既存成果物欄へ旧Folio取込と4形式の応募用説明を統合。原本・添付・競合版を保持し、二重入力を増やさず再利用。
+- InfraDoctorをmainへ採用。ローカル診断/ログ分類のJSONをNETLABの診断ログから取り込み、既存実技記録に紐づけ。診断候補は未検証として採点から分離。
+- NETLABの「Career Desk用JSON」をCareer Deskの成果物取込へ渡す。共通バックアップ・成果物ZIPにも連携用データを収録。
+
+操作・制約は[統合状況](docs/netlab-integration-map.md)、[Folio統合詳細](docs/evidence-folio-integration.md)、[InfraDoctor](apps/infra-doctor/README.md)を参照。旧サイトは維持し、個人の記録は自動移行していません。
+
+検証コマンドは`python scripts/verify.py`。OSPF 27件、Career Desk 10件、InfraDoctor 7件の計44テストと、既存アプリ3スイート・診断ログ連携の検証を実行します。通信機器やAWSへの実操作は含みません。
