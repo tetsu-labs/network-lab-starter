@@ -21,7 +21,7 @@ def command(args):
         return {"status":"UNKNOWN","detail":str(e)}
 
 def diagnose(host, port):
-    if not host or len(host)>253 or any(c.isspace() for c in host):
+    if not isinstance(host, str) or not host or len(host)>253 or any(c.isspace() or ord(c)<32 or ord(c)==127 for c in host):
         raise ValueError("invalid host")
     if type(port) is not int or not 1 <= port <= 65535:
         raise ValueError("invalid port")
@@ -36,11 +36,26 @@ def diagnose(host, port):
         result["tcp"]={"status":"UNKNOWN","detail":"name resolution failed"}
         result["guidance"]="Check resolver, DNS reachability and hostname; root cause unverified."
         return result
-    try:
-        with socket.create_connection((host,port),timeout=4):
-            result["tcp"]={"status":"OK"}
-    except OSError as e:
-        result["tcp"]={"status":"FAIL","detail":str(e)}
+    attempts = []
+    seen = set()
+    for family, kind, proto, _, address in addresses:
+        key = (family, kind, proto, address)
+        if key in seen:
+            continue
+        seen.add(key)
+        try:
+            with socket.socket(family, kind, proto) as conn:
+                conn.settimeout(4)
+                conn.connect(address)
+            attempts.append({"address": address[0], "status": "OK"})
+            result["tcp"] = {"status": "OK", "attempts": attempts}
+            break
+        except OSError as e:
+            attempts.append({"address": address[0], "status": "FAIL", "detail": str(e)})
+    else:
+        result["tcp"] = {"status": "FAIL" if attempts else "UNKNOWN",
+                         "detail": "All resolved addresses failed" if attempts else "No resolved addresses",
+                         "attempts": attempts}
     result["guidance"]="TCP succeeded; application health unverified." if result["tcp"]["status"]=="OK" else "Check routes, firewall and listening service; root cause unverified."
     return result
 
