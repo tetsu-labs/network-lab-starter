@@ -22,9 +22,11 @@ class Integration(unittest.TestCase):
         self.assertEqual(r["tcp"]["status"],"UNKNOWN")
     @patch("doctor.command",return_value={"status":"OK"})
     @patch("doctor.socket.getaddrinfo",return_value=[(2,1,6,"",("127.0.0.1",443))])
-    @patch("doctor.socket.create_connection",side_effect=ConnectionRefusedError("test"))
+    @patch("doctor.socket.socket")
     def test_tcp_failure(self,conn,dns,cmd):
+        conn.return_value.__enter__.return_value.connect.side_effect = ConnectionRefusedError("test")
         self.assertEqual(doctor.diagnose("localhost",443)["tcp"]["status"],"FAIL")
+        dns.assert_called_once()
     @patch("doctor.command")
     def test_invalid_ports(self, cmd):
         for port in (0, -1, 65536, True, "443", 1.5):
@@ -34,13 +36,32 @@ class Integration(unittest.TestCase):
 
     @patch("doctor.command", return_value={"status":"OK"})
     @patch("doctor.socket.getaddrinfo", return_value=[(2,1,6,"",("127.0.0.1",443))])
-    @patch("doctor.socket.create_connection")
+    @patch("doctor.socket.socket")
     def test_tcp_success(self, conn, dns, cmd):
         r = doctor.diagnose("localhost",443)
         self.assertEqual(r["dns"]["status"],"OK")
         self.assertEqual(r["tcp"]["status"],"OK")
         self.assertIn("application health unverified", r["guidance"])
-        conn.assert_called_once_with(("localhost",443),timeout=4)
+        conn.return_value.__enter__.return_value.connect.assert_called_once_with(("127.0.0.1",443))
+        dns.assert_called_once()
+
+    @patch("doctor.command", return_value={"status":"OK"})
+    @patch("doctor.socket.getaddrinfo", return_value=[
+        (socket.AF_INET6, socket.SOCK_STREAM, 6, "", ("::1",443,0,0)),
+        (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("127.0.0.1",443)),
+    ])
+    @patch("doctor.socket.socket")
+    def test_address_fallback(self, conn, dns, cmd):
+        conn.return_value.__enter__.return_value.connect.side_effect = [OSError("unreachable"), None]
+        r = doctor.diagnose("localhost",443)
+        self.assertEqual(r["tcp"]["status"],"OK")
+        self.assertEqual([a["status"] for a in r["tcp"]["attempts"]],["FAIL","OK"])
+        dns.assert_called_once()
+
+    @patch("doctor.command", return_value={"status":"OK"})
+    @patch("doctor.socket.getaddrinfo", return_value=[])
+    def test_empty_resolution(self, dns, cmd):
+        self.assertEqual(doctor.diagnose("localhost",443)["tcp"]["status"],"UNKNOWN")
 
     def test_invalid_host(self):
         with self.assertRaises(ValueError): doctor.diagnose("bad host",443)
