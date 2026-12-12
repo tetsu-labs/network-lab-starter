@@ -1,0 +1,26 @@
+name: InfraDoctor CI
+on:
+  push:
+    branches: [infra-doctor-v01]
+    paths:
+      - 'apps/infra-doctor/**'
+      - 'dist/scenarios.json'
+      - '.github/workflows/infra-doctor-ci.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ['3.10', '3.12']
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m unittest discover -s apps/infra-doctor -v
+      - run: python apps/infra-doctor/doctor.py labs
