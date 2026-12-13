@@ -40,12 +40,12 @@ class PortfolioExportTests(unittest.TestCase):
             rollback_condition="synthetic", outage_observation="synthetic")
         for spec, item in zip(lab.SPECS, data["checks"]):
             item.update(status="PASS", note="SYNTHETIC TEST; not live")
-            text="SYNTHETIC TEST\\n" + spec["command"] + "\\n" + "sample output"
+            text="SYNTHETIC TEST\n" + spec["command"] + "\n" + "sample output"
             if "neighbors-" in spec["id"]:
                 ids=[v for k,v in lab.RID.items() if k!=spec["device"]]
                 if spec["stage"] == "fault": ids=["1.1.1.1"]
                 if spec["stage"] == "failover": ids=["3.3.3.3"]
-                text += "\\n" + "\\n".join(
+                text += "\n" + "\n".join(
                     f"{ip} 1 FULL/DR 00:00:31 10.0.0.1 Gi0/1" for ip in ids)
             path=lab.inside(self.session,spec["file"])
             path.write_text(text,encoding="utf-8")
