@@ -3,6 +3,7 @@ on:
   push:
     paths:
       - 'shared/**'
+      - 'labs/ospf-evidence/**'
       - 'dist/evidence-bridge.js'
       - 'dist/index.html'
       - '.github/workflows/evidence-bridge.yml'
@@ -24,6 +25,7 @@ jobs:
         with:
           node-version: '22'
       - run: python -m unittest discover -s shared -p 'test_*.py' -v
+      - run: python -m unittest discover -s labs/ospf-evidence -p 'test_*.py' -v
       - run: python -m unittest discover -s apps/infra-doctor -p 'test_*.py' -v
       - run: node --check dist/evidence-bridge.js
       - run: node --check dist/app.js
