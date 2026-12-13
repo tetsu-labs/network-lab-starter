@@ -44,3 +44,31 @@ python -m unittest discover -s shared -p "test_*.py" -v
 python -m unittest discover -s apps/infra-doctor -v
 node --check dist/evidence-bridge.js
 ```
+
+## SQLite incident evidence store
+
+SQLite is owned by InfraDoctor-side tooling, not NETLAB. The shared contract validates all records before beginning an import transaction, rejects changed digests, and ignores duplicate IDs.
+
+```sh
+python shared/incident_db.py import incidents.sqlite doctor-evidence.json
+python shared/incident_db.py import incidents.sqlite netlab-evidence-v1.json
+python shared/incident_db.py export incidents.sqlite exported.json
+python shared/incident_db.py export incidents.sqlite doctor-only.json --source infra-doctor
+```
+
+Importing an identical bundle twice is idempotent. Existing `netlab.v1` and `netlab.bridge.v1` data are not changed by the SQLite CLI. Use local-only storage, review sensitive information, and avoid committing `.sqlite` files.
+
+## NETLAB read-only diagnostics viewer
+
+The integration panel at the bottom of NETLAB displays imported InfraDoctor records in expandable items showing source, timestamp, classification, validation state, evidence links, and JSON payload. The panel does not modify the scoring data or make any network configuration changes.
+
+The interchange contract has canonical SHA-256 IDs and UTC timestamps. Python and Node.js produce the same record identifier for the shared test fixture. JS import validation checks required fields and detects duplicates and tampering. A successful content hash is not a signature and does not establish who ran the diagnostic.
+
+## Verification additions
+
+```sh
+python -m unittest discover -s shared -p 'test_*.py' -v
+node --check dist/evidence-bridge.js
+```
+
+The GitHub Actions workflow produces a JSON specimen using Python, validates it with JavaScript, produces a reverse specimen, and validates it with Python. Browser UI rendering and actual equipment diagnosis remain separate manual acceptance checks. The exchange is **file-based**, not real-time synchronization.
