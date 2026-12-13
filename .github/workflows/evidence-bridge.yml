@@ -46,3 +46,9 @@ jobs:
           assert len(envelope(data['records'])['records'])==1
           print('JS to Python evidence contract: PASS')
           PY
+      - name: Browser import/export regression
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+          python -m http.server 8000 --directory dist >/tmp/netlab-http.log 2>&1 &
+          node shared/test_bridge_browser.mjs
