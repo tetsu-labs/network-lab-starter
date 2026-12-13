@@ -14,3 +14,9 @@ Only diagnose authorized targets. Output may include private addresses and log c
 ## Host inventory
 
 `python apps/infra-doctor/doctor.py inventory` returns OS/WSL detection, configured DNS servers and default routes. Windows uses read-only PowerShell cmdlets; Linux/WSL uses resolv.conf and iproute2 JSON. Missing or unreadable information is UNKNOWN. This does not prove gateway or DNS reachability, identify WSL version, or inspect the Windows host from WSL. Review private addresses before sharing.
+
+## Explicit network checks
+
+`python apps/infra-doctor/doctor.py gateways` probes up to eight configured gateway addresses with ICMP. No reply is UNKNOWN, not proof of outage. IPv6 link-local probes are skipped pending verified interface scope.
+
+`python apps/infra-doctor/doctor.py local-port 443` checks IPv4 and IPv6 loopback TCP listeners, without binding or modifying ports. Refusal does not prove a port is available on all interfaces. WSL-to-Windows cross-host tests are not yet implemented. Only run against authorized systems.

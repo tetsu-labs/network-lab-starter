@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 from incident_triage import build_report
 from host_inventory import collect
+from network_checks import gateway_checks, local_port
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -76,12 +77,18 @@ def main():
     l=sub.add_parser("logs"); l.add_argument("file",type=Path)
     sub.add_parser("labs")
     sub.add_parser("inventory")
+    sub.add_parser("gateways")
+    lp=sub.add_parser("local-port"); lp.add_argument("port",type=int)
     a=p.parse_args()
     if a.mode=="diagnose":
         if not 1<=a.port<=65535: p.error("invalid port")
         result=diagnose(a.host,a.port)
     elif a.mode=="logs": result=analyze(a.file)
     elif a.mode=="inventory": result=collect(command)
+    elif a.mode=="gateways": result=gateway_checks(collect(command),command)
+    elif a.mode=="local-port":
+        if not 1<=a.port<=65535: p.error("invalid port")
+        result=local_port(a.port)
     else: result=labs()
     # Preserve Unicode in redirected output as well as on Windows consoles.
     if hasattr(sys.stdout, "reconfigure"):
