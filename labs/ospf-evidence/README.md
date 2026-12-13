@@ -104,3 +104,17 @@ python -m unittest discover -s labs/ospf-evidence -p "test_*.py" -v
 ```
 
 テスト内のCLIログと.pktバイト列は明示的な合成データです。Packet Tracerの実測や本人の達成実績に算入しません。
+
+## NETLAB共通証跡・応募用レポートへの変換
+
+実測作業後、既存の `session.json` と保存したCLIログをそのまま使い、共通JSONと採用担当者向けMarkdownを生成できます。
+
+```sh
+python labs/ospf-evidence/export_portfolio.py ospf-session \
+  --out ospf-evidence.json \
+  --markdown OSPF-PORTFOLIO.md
+```
+
+未完了のセッションでも、`INCOMPLETE` のままエクスポートします（終了コード2）。全項目が自己申告でPASSであっても、出力上は `SELF_REPORTED` とし、`LIVE_OBSERVED` や `EXTERNALLY_REVIEWED` へ自動昇格させません。生成JSONは、共有証跡CLIの `validate` や `incident_db.py import` に入力できます。診断・試験の実行や第三者の署名を伴う機能ではありません。
+
+**注意**：エクスポートには作業内容、元データの抜粋、証跡ファイル名・ハッシュが含まれます。社内ネットワーク構成や秘密情報が混じる場合、公開前に手作業で除去してください。生成ツールは入力した実測ログの真正性を確認しません。
