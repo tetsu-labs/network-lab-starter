@@ -10,6 +10,7 @@ on:
   pull_request:
     paths:
       - 'shared/**'
+      - 'labs/ospf-evidence/**'
       - 'dist/evidence-bridge.js'
       - 'dist/index.html'
       - '.github/workflows/evidence-bridge.yml'
