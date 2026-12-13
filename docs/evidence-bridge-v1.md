@@ -72,3 +72,15 @@ node --check dist/evidence-bridge.js
 ```
 
 The GitHub Actions workflow produces a JSON specimen using Python, validates it with JavaScript, produces a reverse specimen, and validates it with Python. Browser UI rendering and actual equipment diagnosis remain separate manual acceptance checks. The exchange is **file-based**, not real-time synchronization.
+
+## Hiring portfolio export
+
+Validated evidence can be converted into a recruiter-readable Markdown report without upgrading self-reported or simulated exercises to verified achievements:
+
+```sh
+python shared/portfolio_report.py netlab-evidence-v1.json --out PORTFOLIO.md
+```
+
+The generated report includes record IDs, origins, timestamps, evidence status, evidence references, and an explicit manual verification checklist. Passing a simulation, owning a GitHub repository, or having a hash does **not** establish independently observed hands-on performance. Do not publish IP addresses, corporate logs, passwords, or other confidential information.
+
+For network construction/L2 interviews, first complete the real Packet Tracer OSPF runbook in `labs/ospf-evidence/`, export CLI outputs and rollback report, obtain third-party review if possible, and only then summarize verified work on the portfolio. The existing browser-local training history is preserved.
