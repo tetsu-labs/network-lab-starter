@@ -26,7 +26,7 @@ def _iso(value):
         raise ValueError("invalid observed_at") from error
     if stamp.tzinfo is None or stamp.utcoffset() is None:
         raise ValueError("observed_at must include timezone")
-    return stamp.astimezone(timezone.utc).isoformat()
+    return stamp.astimezone(timezone.utc).isoformat(timespec="milliseconds").replace(".000+00:00", "+00:00")
 
 
 def record(source, kind, summary, observed_at, payload, verification="SELF_REPORTED", evidence=None):
@@ -50,11 +50,11 @@ def envelope(records):
         raise ValueError("record limit exceeded")
     ids = set()
     for row in records:
-        if not isinstance(row, dict) or any(k not in row for k in ("id", "source", "kind", "summary", "observed_at", "payload", "verification", "evidence")):
+        if not isinstance(row, dict) or set(row) != {"id", "source", "kind", "summary", "observed_at", "payload", "verification", "evidence"}:
             raise ValueError("invalid record")
         checked = record(row["source"], row["kind"], row["summary"], row["observed_at"],
                          row["payload"], row["verification"], row["evidence"])
-        if checked["id"] != row["id"]:
+        if checked["id"] != row["id"] or checked["observed_at"] != row["observed_at"]:
             raise ValueError("record digest mismatch")
         if row["id"] in ids:
             raise ValueError("duplicate record")
@@ -68,6 +68,8 @@ def from_doctor_report(report):
     if not isinstance(report, dict):
         raise ValueError("expected object")
     if "events" in report:
+        if not isinstance(report["events"], list):
+            raise ValueError("events must be a list")
         rows = []
         for event in report["events"]:
             # Event is a diagnostic suggestion, NOT proof of recovery.
@@ -97,7 +99,8 @@ def from_netlab_backup(backup):
         observed = item.get("timestamp") or item.get("date") or item.get("createdAt")
         if not observed:
             raise ValueError("NETLAB record has no timestamp; export via browser bridge or supply timestamp")
-        simulated = not bool(item.get("realEvidence") or item.get("externalReview"))
+        # Self-asserted evidence and review flags cannot establish authenticity.
+        simulated = True
         result.append(record("netlab", "training-result",
                              str(item.get("labId") or item.get("title") or "NETLAB exercise"),
                              observed, item, "SIMULATED" if simulated else "SELF_REPORTED"))
