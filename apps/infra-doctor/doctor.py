@@ -5,6 +5,7 @@ import platform
 import socket
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 from incident_triage import build_report
 
@@ -79,6 +80,9 @@ def main():
         result=diagnose(a.host,a.port)
     elif a.mode=="logs": result=analyze(a.file)
     else: result=labs()
+    # Preserve Unicode in redirected output as well as on Windows consoles.
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="backslashreplace")
     print(json.dumps(result,ensure_ascii=False,indent=2))
 
 if __name__=="__main__":

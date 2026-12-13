@@ -1,6 +1,10 @@
 import unittest
 from unittest.mock import patch
 import socket
+import json
+import os
+import subprocess
+import sys
 import doctor
 from incident_triage import build_report
 
@@ -62,6 +66,16 @@ class Integration(unittest.TestCase):
     @patch("doctor.socket.getaddrinfo", return_value=[])
     def test_empty_resolution(self, dns, cmd):
         self.assertEqual(doctor.diagnose("localhost",443)["tcp"]["status"],"UNKNOWN")
+
+    def test_cli_unicode_with_legacy_stdout(self):
+        env = dict(os.environ, PYTHONIOENCODING="cp1252:strict")
+        completed = subprocess.run(
+            [sys.executable, doctor.__file__, "labs"],
+            env=env, capture_output=True, timeout=20, check=True,
+        )
+        rows = json.loads(completed.stdout.decode("utf-8"))
+        self.assertEqual(rows, doctor.labs())
+        self.assertTrue(any(not row["title"].isascii() for row in rows))
 
     def test_invalid_host(self):
         with self.assertRaises(ValueError): doctor.diagnose("bad host",443)
