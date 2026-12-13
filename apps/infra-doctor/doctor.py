@@ -8,6 +8,7 @@ import subprocess
 import sys
 from pathlib import Path
 from incident_triage import build_report
+from host_inventory import collect
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -74,11 +75,13 @@ def main():
     d=sub.add_parser("diagnose"); d.add_argument("host"); d.add_argument("--port",type=int,default=443)
     l=sub.add_parser("logs"); l.add_argument("file",type=Path)
     sub.add_parser("labs")
+    sub.add_parser("inventory")
     a=p.parse_args()
     if a.mode=="diagnose":
         if not 1<=a.port<=65535: p.error("invalid port")
         result=diagnose(a.host,a.port)
     elif a.mode=="logs": result=analyze(a.file)
+    elif a.mode=="inventory": result=collect(command)
     else: result=labs()
     # Preserve Unicode in redirected output as well as on Windows consoles.
     if hasattr(sys.stdout, "reconfigure"):
