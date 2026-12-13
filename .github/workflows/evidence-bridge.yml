@@ -1,0 +1,57 @@
+name: Evidence bridge checks
+on:
+  push:
+    paths:
+      - 'shared/**'
+      - 'labs/ospf-evidence/**'
+      - 'dist/evidence-bridge.js'
+      - 'dist/index.html'
+      - '.github/workflows/evidence-bridge.yml'
+  pull_request:
+    paths:
+      - 'shared/**'
+      - 'labs/ospf-evidence/**'
+      - 'dist/evidence-bridge.js'
+      - 'dist/index.html'
+      - '.github/workflows/evidence-bridge.yml'
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python -m unittest discover -s shared -p 'test_*.py' -v
+      - run: python -m unittest discover -s labs/ospf-evidence -p 'test_*.py' -v
+      - run: python -m unittest discover -s apps/infra-doctor -p 'test_*.py' -v
+      - run: node --check dist/evidence-bridge.js
+      - run: node --check dist/app.js
+      - name: Python to JavaScript interchange
+        run: |
+          python - <<'PY'
+          import json,sys
+          sys.path.insert(0,'shared')
+          from evidence_bridge import record,envelope
+          example=record('infra-doctor','network-diagnosis','DNS 接続確認','2026-12-13T10:00:00.123Z',{'dns':{'status':'OK'},'port':443},'LIVE_OBSERVED')
+          open('cross-python.json','w',encoding='utf-8').write(json.dumps(envelope([example]),ensure_ascii=False))
+          PY
+          node shared/test_bridge_node.mjs
+          python - <<'PY'
+          import json,sys
+          sys.path.insert(0,'shared')
+          from evidence_bridge import envelope
+          with open('cross-node.json',encoding='utf-8') as f:
+              data=json.load(f)
+          assert len(envelope(data['records'])['records'])==1
+          print('JS to Python evidence contract: PASS')
+          PY
+      - name: Browser import/export regression
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+          python -m http.server 8000 --directory dist >/tmp/netlab-http.log 2>&1 &
+          node shared/test_bridge_browser.mjs
