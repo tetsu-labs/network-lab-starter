@@ -122,3 +122,7 @@ Node.js 22とPython 3.12をCIの検証基準にします。ローカルとGitHub
 操作・制約は[統合状況](docs/netlab-integration-map.md)、[Folio統合詳細](docs/evidence-folio-integration.md)、[InfraDoctor](apps/infra-doctor/README.md)を参照。旧サイトは維持し、個人の記録は自動移行していません。
 
 検証コマンドは`python scripts/verify.py`。OSPF 27件、Career Desk 10件、InfraDoctor 7件の計44テストと、既存アプリ3スイート・診断ログ連携の検証を実行します。通信機器やAWSへの実操作は含みません。
+
+## Packet Adventure 技術校正版の統合（2026-12-14）
+
+元Lab 0–33の校正済み詳細手順を `dist/practice-manual.js` に取り込み、実技ワークベンチの各Labから「Packet Adventure 詳細手順・校正版（元Lab）」を参照できます。34課題の対応表には理論補完（17 REST API、21 QoS、24 SDN/IaC）を追加しました。既存の13実技Lab、試験項目・ID、10模擬障害、AWS、保存形式は変更していません。理論補完は実技合格に加算しません。出典は learning-os の校正原文（コミット a0f8995f794af799c4d4327760bf886dfab2ca48）。Cisco/Packet Tracerでの実行は未検証です。`node verify-integration.mjs` に全34件の参照・表示エスケープ・旧記録維持の検証を追加。公開Sitesへのデプロイは別操作です。

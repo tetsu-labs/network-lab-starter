@@ -1,7 +1,15 @@
 import assert from 'node:assert/strict';
 import {createPractice} from './dist/practice.js';
 import {practiceLabs as labs,practiceOriginals} from './dist/practice-data.js';
+import {manualEntries,manualFor,manualHtml,theoryIds,manualCommon} from './dist/practice-manual.js';
 assert.equal(labs.length,13);assert.equal(practiceOriginals.length,34);
+assert.deepEqual(Object.keys(manualEntries).map(Number),Array.from({length:34},(_,i)=>i));
+assert.deepEqual(theoryIds,[17,21,24]);
+assert.deepEqual([...new Set(labs.flatMap(l=>l.sources))].sort((a,b)=>a-b),Array.from({length:34},(_,i)=>i).filter(i=>!theoryIds.includes(i)));
+for(const l of labs){assert.equal(manualFor(l.sources).length,l.sources.length);for(const id of l.sources)assert(manualEntries[id].length>30);}
+assert.equal(manualFor([17,17,21,24]).length,3);assert.equal(manualFor([999]).length,0);
+assert(manualEntries[5].includes('no channel-group'));assert(manualEntries[18].includes('10.0.12.6 200'));assert(manualEntries[32].includes('02:20'));
+assert(manualCommon.includes('未実行'));assert(manualHtml([16]).includes('&lt;server-ip&gt;'));assert(!manualHtml([16]).includes('<server-ip>'));assert(manualHtml(theoryIds,{common:true}).includes('QoS'));
 for(let i=0;i<34;i++)assert(labs.some(l=>l.sources.includes(i))||[17,21,24].includes(i));
 const host={records:[{id:'original',passed:true}],practiceDrafts:{}},p=createPractice(host,()=>{},()=>{});
 const a={id:'legacy-1',date:'2026-11-15T01:00:00Z',lab:1,checks:Array(6).fill(true),initial:'PT / PC1 SW1 PC2',config:'config',normal:'show output',symptom:'link failure',cause:'wrong vlan',recovery:'restore vlan',rollback:'restore original',evidence:'https://example.com/evidence',unresolved:'',weakness:'L2',seconds:120,hints:0,unknown:false,tests:labs[0].tests.map(()=>({result:'PASS',actual:'actual evidence'}))};
