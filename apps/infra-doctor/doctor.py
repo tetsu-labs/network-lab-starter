@@ -8,7 +8,8 @@ import subprocess
 import sys
 from pathlib import Path
 from incident_triage import build_report
-from host_inventory import collect
+from host_inventory import collect, environment
+from peer_diagnostics import peer_check, listeners
 from network_checks import gateway_checks, local_port
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -79,6 +80,8 @@ def main():
     sub.add_parser("inventory")
     sub.add_parser("gateways")
     lp=sub.add_parser("local-port"); lp.add_argument("port",type=int)
+    peer=sub.add_parser("peer"); peer.add_argument("host"); peer.add_argument("--port",type=int,required=True)
+    own=sub.add_parser("listeners"); own.add_argument("port",type=int)
     a=p.parse_args()
     if a.mode=="diagnose":
         if not 1<=a.port<=65535: p.error("invalid port")
@@ -89,6 +92,14 @@ def main():
     elif a.mode=="local-port":
         if not 1<=a.port<=65535: p.error("invalid port")
         result=local_port(a.port)
+    elif a.mode=="peer":
+        try:
+            if not 1<=a.port<=65535: raise ValueError("invalid port")
+            result=peer_check(a.host,a.port,environment(),diagnose)
+        except ValueError as exc: p.error(str(exc))
+    elif a.mode=="listeners":
+        if not 1<=a.port<=65535: p.error("invalid port")
+        result=listeners(a.port,environment(),command)
     else: result=labs()
     # Preserve Unicode in redirected output as well as on Windows consoles.
     if hasattr(sys.stdout, "reconfigure"):

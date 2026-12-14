@@ -19,4 +19,10 @@ Only diagnose authorized targets. Output may include private addresses and log c
 
 `python apps/infra-doctor/doctor.py gateways` probes up to eight configured gateway addresses with ICMP. No reply is UNKNOWN, not proof of outage. IPv6 link-local probes are skipped pending verified interface scope.
 
-`python apps/infra-doctor/doctor.py local-port 443` checks IPv4 and IPv6 loopback TCP listeners, without binding or modifying ports. Refusal does not prove a port is available on all interfaces. WSL-to-Windows cross-host tests are not yet implemented. Only run against authorized systems.
+`python apps/infra-doctor/doctor.py local-port 443` checks IPv4 and IPv6 loopback TCP listeners, without binding or modifying ports. Refusal does not prove a port is available on all interfaces. Cross-host checks require an explicit peer address and listening service. Only run against authorized systems.
+
+## Windows / WSL peer and listener checks
+
+Run `python apps/infra-doctor/doctor.py peer <peer-IP> --port 443` separately on Windows and WSL against an authorized existing listener on the opposite side. No service is started; NAT, mirrored networking and localhost forwarding may affect identity. Reverse direction is not inferred.
+
+`python apps/infra-doctor/doctor.py listeners 443` lists TCP listening addresses and available PID/process names using PowerShell or ss. Missing ownership is not evidence of an unused port. No process termination or port binding is performed. Raw process and address data should be reviewed before sharing.
