@@ -18,6 +18,7 @@ from docker_correlation import topology, runbook
 from filesystem_checks import filesystem
 from docker_peer import container_peer
 from bounded_command import command
+from filebridge_adapter import import_snapshot
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -86,6 +87,7 @@ def main():
     dock.add_argument("--topology",action="store_true"); dock.add_argument("--runbook",action="store_true")
     disk=sub.add_parser("filesystem"); disk.add_argument("path",type=Path); disk.add_argument("--threshold",type=int,default=90)
     dp=sub.add_parser("docker-peer"); dp.add_argument("container_id"); dp.add_argument("target"); dp.add_argument("--port",type=int,required=True); dp.add_argument("--allow-exec",action="store_true")
+    fb=sub.add_parser("filebridge-report"); fb.add_argument("file",type=Path)
     a=p.parse_args()
     if a.mode=="diagnose":
         if not 1<=a.port<=65535: p.error("invalid port")
@@ -110,6 +112,9 @@ def main():
     elif a.mode=="port-conflict":
         try: result=bind_conflict(a.address,a.port,listeners(a.port,environment(),command))
         except ValueError as exc: p.error(str(exc))
+    elif a.mode=="filebridge-report":
+        try: result=import_snapshot(a.file)
+        except (ValueError,OSError): p.error("FileBridge snapshot unavailable or invalid")
     elif a.mode=="filesystem":
         try: result=filesystem(a.path,a.threshold)
         except ValueError as exc: p.error(str(exc))
