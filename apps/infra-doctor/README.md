@@ -51,3 +51,7 @@ python apps/infra-doctor/doctor.py incidents --db incidents.db set-status 1 INVE
 ```
 
 The database is created on the first explicit record operation. Identical normalized logs reuse the same incident. Status changes are recorded with timestamps. Use `OPEN`, `INVESTIGATING`, or `RESOLVED`; resolution is an operator judgment. The database contains private log evidence, so store it in an access-controlled location.
+
+## Cisco interface status
+
+Save the full Cisco IOS or IOS XE `show interfaces status` table to UTF-8 text. Import it with `python apps/infra-doctor/doctor.py cisco interfaces.txt` or use the desktop interface. The parser reports observed port state and VLAN. Capture completeness and service impact require operator verification. [Cisco command reference](https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/26-x/configuration_guide/int_hw/b_26x_int_and_hw_9300_cg/configuring_interface_characteristics.html)

@@ -11,7 +11,7 @@ Base branch `infra-doctor-v01`, verified baseline `ed74b34f212e41ba7d8a003e59b5c
 | 5. FileBridge compatibility/integration | Offline diagnostics import implemented. Synthetic payload tests and full regression 39/39 on Windows. Real File Bridge Windows snapshot import pending. |
 | 6. Integrated GUI | Tk desktop UI implemented, with background execution of existing diagnostics. Full regression 41/41 on Windows. Tk root starts on Windows; interactive desktop acceptance pending. |
 | 7. SQLite incident management | Explicit CLI record, list, show and status history implemented. Full regression 43/43 on Windows, including SQLite persistence and idempotent retries. |
-| 8. Cisco diagnostics | Pending stage 7. |
+| 8. Cisco diagnostics | Offline IOS/IOS XE interface status import implemented. Full regression 44/44 on Windows. Actual Catalyst captures and model-specific layouts pending. |
 | 9. AWS diagnostics | Pending stage 8. |
 | 10. EXE and distribution testing | Pending stage 9. |
 | 11. Security audit | Pending stage 10. |

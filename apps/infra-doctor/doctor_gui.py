@@ -5,6 +5,7 @@ import threading
 from pathlib import Path
 
 from dns_checks import dns_config
+from cisco_checks import import_interface_status
 from docker_checks import docker_status
 from filebridge import import_diagnostics
 from host_inventory import collect, environment
@@ -26,6 +27,7 @@ def operations(command, diagnose, analyze, labs):
                            port_conflict(port, address, environment(), command)),
         "Docker": ((), lambda: docker_status(environment(), command)),
         "File Bridge 診断の取込": (("file",), import_diagnostics),
+        "Cisco インターフェース状態": (("file",), import_interface_status),
         "障害ログの分類": (("file",), analyze),
         "NETLAB シナリオ": ((), labs),
     }

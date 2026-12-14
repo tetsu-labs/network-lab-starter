@@ -16,6 +16,7 @@ from dns_checks import dns_config
 from docker_checks import docker_status
 from filebridge import import_diagnostics
 import incidents
+from cisco_checks import import_interface_status
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -88,6 +89,8 @@ def main():
     sub.add_parser("gui")
     bridge = sub.add_parser("filebridge")
     bridge.add_argument("file", type=Path)
+    cisco = sub.add_parser("cisco")
+    cisco.add_argument("file", type=Path)
     incident = sub.add_parser("incidents")
     incident.add_argument("--db", required=True, type=Path)
     incident_actions = incident.add_subparsers(dest="incident_action", required=True)
@@ -119,9 +122,10 @@ def main():
         except ImportError:
             p.error("The desktop interface requires Tkinter.")
         return
-    elif a.mode=="filebridge":
+    elif a.mode in ("filebridge", "cisco"):
         try:
-            result = import_diagnostics(a.file)
+            importer = import_diagnostics if a.mode == "filebridge" else import_interface_status
+            result = importer(a.file)
         except (OSError, ValueError) as exc:
             p.error(str(exc))
     elif a.mode=="incidents":
