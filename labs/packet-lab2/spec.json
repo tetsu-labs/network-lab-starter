@@ -1,0 +1,109 @@
+{
+  "lab": 2,
+  "source": "dist/practice-manual.js / original Lab 2",
+  "baseline": "10a514a781fbfae58a2aad14ec84c4f39b4becb8",
+  "devices": {
+    "PC0": {
+      "ip": "192.168.10.10/24",
+      "port": "Fa0/1",
+      "gateway": null
+    },
+    "PC1": {
+      "ip": "192.168.10.20/24",
+      "port": "Fa0/2",
+      "gateway": null
+    }
+  },
+  "vlans": {
+    "10": "SALES",
+    "20": "DEV"
+  },
+  "phases": {
+    "isolated": {
+      "PC0": 10,
+      "PC1": 20
+    },
+    "same_vlan": {
+      "PC0": 10,
+      "PC1": 10
+    },
+    "restored": {
+      "PC0": 10,
+      "PC1": 20
+    }
+  },
+  "cases": [
+    {
+      "id": "N01",
+      "phase": "isolated",
+      "action": "show vlan brief",
+      "expected": "VLAN10 SALES / VLAN20 DEV, Fa0/1 in 10, Fa0/2 in 20"
+    },
+    {
+      "id": "N02",
+      "phase": "isolated",
+      "action": "show interfaces fa0/1 switchport / fa0/2 switchport",
+      "expected": "両ポート access、各VLAN所属が設計通り"
+    },
+    {
+      "id": "N03",
+      "phase": "isolated",
+      "action": "show interfaces status / show spanning-tree vlan 10 / vlan 20",
+      "expected": "両リンクup、各access port転送可能"
+    },
+    {
+      "id": "N04",
+      "phase": "isolated",
+      "action": "PC0/PC1 IP Configuration",
+      "expected": "同一 /24、異なるホストIP、GWなし"
+    },
+    {
+      "id": "N05",
+      "phase": "isolated",
+      "action": "ARPキャッシュ初期化後 PC0→PC1 ping / Simulation",
+      "expected": "失敗。ARP RequestはVLAN10内のみ"
+    },
+    {
+      "id": "N06",
+      "phase": "isolated",
+      "action": "PC1→PC0 ping",
+      "expected": "失敗"
+    },
+    {
+      "id": "C01",
+      "phase": "same_vlan",
+      "action": "Fa0/2 switchport access vlan 10; show vlan brief",
+      "expected": "両ポートVLAN10"
+    },
+    {
+      "id": "C02",
+      "phase": "same_vlan",
+      "action": "収束後PC0→PC1 ping / arp -a",
+      "expected": "成功、PC1 MACへのARP解決"
+    },
+    {
+      "id": "C03",
+      "phase": "same_vlan",
+      "action": "PC1→PC0 ping / show mac address-table",
+      "expected": "成功、両MACをVLAN10に学習"
+    },
+    {
+      "id": "R01",
+      "phase": "restored",
+      "action": "Fa0/2 switchport access vlan 20; show vlan brief",
+      "expected": "初期VLAN所属へ復元"
+    },
+    {
+      "id": "R02",
+      "phase": "restored",
+      "action": "PC0→PC1 / PC1→PC0 ping",
+      "expected": "両方向失敗（分離要件の正常結果）"
+    },
+    {
+      "id": "R03",
+      "phase": "restored",
+      "action": "IP設定・リンク状態・VLAN所属を再確認",
+      "expected": "IP不変、リンク正常、分離復元"
+    }
+  ]
+}

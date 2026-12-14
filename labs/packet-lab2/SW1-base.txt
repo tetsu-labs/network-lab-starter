@@ -1,0 +1,22 @@
+enable
+configure terminal
+hostname SW1
+vlan 10
+ name SALES
+exit
+vlan 20
+ name DEV
+exit
+interface fa0/1
+ switchport mode access
+ switchport access vlan 10
+ no shutdown
+exit
+interface fa0/2
+ switchport mode access
+ switchport access vlan 20
+ no shutdown
+exit
+end
+show vlan brief
+show interfaces status
