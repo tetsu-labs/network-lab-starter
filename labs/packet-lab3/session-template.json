@@ -1,0 +1,104 @@
+{
+  "lab": 3,
+  "operator": "",
+  "packet_tracer_version": "",
+  "device_models": "",
+  "started_at": "",
+  "files": {
+    "normal_pkt": "",
+    "fault_pkt": "",
+    "restored_pkt": ""
+  },
+  "results": [
+    {
+      "id": "N01",
+      "status": "NOT_RUN",
+      "actual": "",
+      "evidence": ""
+    },
+    {
+      "id": "N02",
+      "status": "NOT_RUN",
+      "actual": "",
+      "evidence": ""
+    },
+    {
+      "id": "N03",
+      "status": "NOT_RUN",
+      "actual": "",
+      "evidence": ""
+    },
+    {
+      "id": "N04",
+      "status": "NOT_RUN",
+      "actual": "",
+      "evidence": ""
+    },
+    {
+      "id": "N05",
+      "status": "NOT_RUN",
+      "actual": "",
+      "evidence": ""
+    },
+    {
+      "id": "N06",
+      "status": "NOT_RUN",
+      "actual": "",
+      "evidence": ""
+    },
+    {
+      "id": "N07",
+      "status": "NOT_RUN",
+      "actual": "",
+      "evidence": ""
+    },
+    {
+      "id": "F01",
+      "status": "NOT_RUN",
+      "actual": "",
+      "evidence": ""
+    },
+    {
+      "id": "F02",
+      "status": "NOT_RUN",
+      "actual": "",
+      "evidence": ""
+    },
+    {
+      "id": "F03",
+      "status": "NOT_RUN",
+      "actual": "",
+      "evidence": ""
+    },
+    {
+      "id": "F04",
+      "status": "NOT_RUN",
+      "actual": "",
+      "evidence": ""
+    },
+    {
+      "id": "R01",
+      "status": "NOT_RUN",
+      "actual": "",
+      "evidence": ""
+    },
+    {
+      "id": "R02",
+      "status": "NOT_RUN",
+      "actual": "",
+      "evidence": ""
+    },
+    {
+      "id": "R03",
+      "status": "NOT_RUN",
+      "actual": "",
+      "evidence": ""
+    },
+    {
+      "id": "R04",
+      "status": "NOT_RUN",
+      "actual": "",
+      "evidence": ""
+    }
+  ]
+}

@@ -1,0 +1,159 @@
+{
+  "lab": 3,
+  "baseline": "0d1c08e5fd858e9340571bdee89956d35f2cb21a",
+  "source": "dist/practice-manual.js / original Lab 3",
+  "devices": {
+    "PC0": {
+      "switch": "SW1",
+      "port": "Fa0/1",
+      "ip": "192.168.10.10/24",
+      "vlan": 10
+    },
+    "PC1": {
+      "switch": "SW1",
+      "port": "Fa0/2",
+      "ip": "192.168.20.10/24",
+      "vlan": 20
+    },
+    "PC2": {
+      "switch": "SW2",
+      "port": "Fa0/1",
+      "ip": "192.168.10.20/24",
+      "vlan": 10
+    },
+    "PC3": {
+      "switch": "SW2",
+      "port": "Fa0/2",
+      "ip": "192.168.20.20/24",
+      "vlan": 20
+    }
+  },
+  "trunk": {
+    "ports": [
+      "SW1 Gi0/1",
+      "SW2 Gi0/1"
+    ],
+    "native": 1,
+    "normal": {
+      "SW1": [
+        10,
+        20
+      ],
+      "SW2": [
+        10,
+        20
+      ]
+    },
+    "fault": {
+      "SW1": [
+        10,
+        20
+      ],
+      "SW2": [
+        10
+      ]
+    },
+    "restored": {
+      "SW1": [
+        10,
+        20
+      ],
+      "SW2": [
+        10,
+        20
+      ]
+    }
+  },
+  "cases": [
+    {
+      "id": "N01",
+      "phase": "normal",
+      "action": "両SW show vlan brief / show interfaces status",
+      "expected": "VLAN10/20 active、各PCポートと物理リンク正常"
+    },
+    {
+      "id": "N02",
+      "phase": "normal",
+      "action": "両SW show interfaces trunk / show interfaces gi0/1 switchport",
+      "expected": "trunking、802.1Q、native 1一致、allowed 10,20"
+    },
+    {
+      "id": "N03",
+      "phase": "normal",
+      "action": "両SW show interfaces trunk / show spanning-tree vlan 10 / vlan 20",
+      "expected": "VLAN10/20 activeかつforwarding（収束後）"
+    },
+    {
+      "id": "N04",
+      "phase": "normal",
+      "action": "PC0↔PC2 ping",
+      "expected": "両方向成功"
+    },
+    {
+      "id": "N05",
+      "phase": "normal",
+      "action": "PC1↔PC3 ping",
+      "expected": "両方向成功"
+    },
+    {
+      "id": "N06",
+      "phase": "normal",
+      "action": "PC0→PC1 / PC0→PC3 ping",
+      "expected": "失敗。L3機器・GWなし"
+    },
+    {
+      "id": "N07",
+      "phase": "normal",
+      "action": "Simulation ModeでGi0/1を通るVLAN10/20フレームを観察",
+      "expected": "タグ情報が表示される場合、VID10/20を確認。表示非対応ならUNSUPPORTED"
+    },
+    {
+      "id": "F01",
+      "phase": "fault",
+      "action": "SW2 Gi0/1 allowed vlan 10; 両SW show interfaces trunk",
+      "expected": "SW2で20除外、物理trunkは維持"
+    },
+    {
+      "id": "F02",
+      "phase": "fault",
+      "action": "PC0↔PC2 ping",
+      "expected": "VLAN10通信継続"
+    },
+    {
+      "id": "F03",
+      "phase": "fault",
+      "action": "PC1↔PC3 ping",
+      "expected": "VLAN20両方向失敗"
+    },
+    {
+      "id": "F04",
+      "phase": "fault",
+      "action": "両SW show vlan brief / show interfaces status",
+      "expected": "Access VLANと端末リンクに変更なし"
+    },
+    {
+      "id": "R01",
+      "phase": "restored",
+      "action": "SW2 Gi0/1 allowed vlan 10,20; 両SW show interfaces trunk",
+      "expected": "元の許可リストを復元、active/forwarding確認"
+    },
+    {
+      "id": "R02",
+      "phase": "restored",
+      "action": "PC0↔PC2 ping",
+      "expected": "VLAN10両方向成功"
+    },
+    {
+      "id": "R03",
+      "phase": "restored",
+      "action": "PC1↔PC3 ping",
+      "expected": "VLAN20両方向成功"
+    },
+    {
+      "id": "R04",
+      "phase": "restored",
+      "action": "PC0→PC1 / PC0→PC3 ping",
+      "expected": "異VLAN通信は依然失敗"
+    }
+  ]
+}

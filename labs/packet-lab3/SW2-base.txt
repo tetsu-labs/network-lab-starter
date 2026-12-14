@@ -1,0 +1,26 @@
+enable
+configure terminal
+hostname SW2
+vlan 10
+exit
+vlan 20
+exit
+interface fa0/1
+ switchport mode access
+ switchport access vlan 10
+ no shutdown
+exit
+interface fa0/2
+ switchport mode access
+ switchport access vlan 20
+ no shutdown
+exit
+interface gi0/1
+ switchport mode trunk
+ switchport trunk native vlan 1
+ switchport trunk allowed vlan 10,20
+ no shutdown
+exit
+end
+show interfaces trunk
+show vlan brief
