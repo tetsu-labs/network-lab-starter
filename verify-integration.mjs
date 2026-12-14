@@ -55,3 +55,9 @@ assert.equal(l2SecurityLab.id,'SUP-5.7');assert.equal(l2SecurityLab.sections.len
 for(const s of ['ip dhcp snooping vlan 10','ip dhcp snooping trust','no ip dhcp snooping trust','show ip dhcp snooping binding','ip arp inspection vlan 10','show ip arp inspection statistics','192.168.10.200','no ip arp inspection vlan 10'])assert(l2SecurityHtml().includes(s));
 assert(l2SecurityHtml().includes('採点対象外'));assert.equal(labs.length,13);assert.equal(practiceOriginals.length,34);
 console.log('PASS: DHCP snooping and DAI supplemental reference');
+
+import {ospfTypeLab,ospfTypeHtml} from './dist/practice-supplement.js';
+assert.equal(ospfTypeLab.id,'SUP-3.4');assert.equal(ospfTypeLab.sections.length,8);
+for(const s of ['ip ospf priority 100','DROTHER','2-WAY','ip ospf network point-to-point','POINT_TO_POINT','no network 10.0.12.0 0.0.0.3 area 0','network 10.0.12.0 0.0.0.3 area 1','show ip ospf neighbor'])assert(ospfTypeHtml().includes(s));
+assert(ospfTypeHtml().includes('採点対象外'));assert.equal(labs.length,13);assert.equal(practiceOriginals.length,34);
+console.log('PASS: OSPF network type supplemental reference');
