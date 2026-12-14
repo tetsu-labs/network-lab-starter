@@ -71,3 +71,64 @@ for(const a of [0.1,0.5,0.9])for(const b of [0.1,0.9]){
 }
 assert.equal(permutations.size,6);
 console.log('PASS: unbiased incident order, all three-item permutations, no input mutation');
+
+import {readFileSync as readVariantFixture} from 'node:fs';
+import {vlanVariants,selectVlanVariant,variantFor,variantCauseMatches,vlanVariantObservation} from './dist/incident-variants.js';
+const baseVlan=JSON.parse(readVariantFixture(new URL('./dist/scenarios.json',import.meta.url),'utf8')).find(x=>x.id==='INC-04');
+assert.equal(variantFor(baseVlan,undefined),baseVlan);
+assert.equal(variantFor(baseVlan,'invalid'),baseVlan);
+assert.equal(selectVlanVariant(()=>0),vlanVariants[0].id);
+assert.equal(selectVlanVariant(()=>0.999),vlanVariants[2].id);
+assert.throws(()=>selectVlanVariant(()=>1),RangeError);
+for(const v of vlanVariants){
+ const l=variantFor(baseVlan,v.id);
+ assert.equal(l.id,baseVlan.id);assert.equal(l.tests.length,baseVlan.tests.length);
+ assert(l.symptom.includes('192.168.'+v.lan+'.1'));
+ assert(l.fix.includes('FastEthernet0/'+v.port+'\nswitchport access vlan '+v.good));
+ assert(l.inject.includes('vlan '+v.bad));assert.equal(l.rollback,l.fix);
+ assert(variantCauseMatches(l,l.cause));assert(!variantCauseMatches(l,baseVlan.cause));
+ assert(vlanVariantObservation(l,'show interfaces status',false).includes('connected '+v.bad));
+ assert(vlanVariantObservation(l,'show interfaces status',true).includes('connected '+v.good));
+ assert.equal(variantFor(baseVlan,JSON.parse(JSON.stringify({variantId:v.id})).variantId).fix,l.fix);
+ assert(vlanVariantObservation(l,'show ip route',false).includes('未モデル化'));
+}
+assert.equal(baseVlan.fix,'interface FastEthernet0/1\nswitchport access vlan 10');
+console.log('PASS: versioned VLAN variants and legacy compatibility');
+
+import {trunkVariants,relayVariants,selectIncidentVariant,variantTopology,variantHelp} from './dist/incident-variants.js';
+assert.equal(selectIncidentVariant('INC-05',1,()=>0),undefined);
+assert.equal(selectIncidentVariant('INC-07',undefined,()=>0),undefined);
+assert.equal(selectIncidentVariant('INC-04',1,()=>0),vlanVariants[0].id);
+assert.equal(selectIncidentVariant('INC-05',2,()=>0.99),trunkVariants[2].id);
+assert.equal(selectIncidentVariant('INC-07',2,()=>0),relayVariants[0].id);
+assert.equal(selectIncidentVariant('INC-01',2,()=>0),undefined);
+const variantFixtures=JSON.parse(readVariantFixture(new URL('./dist/scenarios.json',import.meta.url),'utf8'));
+for(const [id,rows] of [['INC-05',trunkVariants],['INC-07',relayVariants]]){
+ const base=variantFixtures.find(x=>x.id===id);
+ for(const v of rows){
+  const l=variantFor(base,v.id);
+  assert.equal(l.id,id);assert.equal(l.tests.length,base.tests.length);
+  assert.notEqual(l.fix,base.fix);assert(variantCauseMatches(l,l.cause));assert(!variantCauseMatches(l,base.cause));
+  assert(variantTopology(l).length>20);assert(variantHelp(l).toLowerCase().includes(l.cmd.toLowerCase()));
+  assert.equal(vlanVariantObservation(l,'show running-config',true).includes(id==='INC-05'?'allowed vlan '+v.good+','+v.other:v.server),true);
+  assert.equal(variantFor(base,v.id).fix,l.fix);
+  if(id==='INC-05'){assert(l.bad.endsWith(String(v.other)));assert(l.good.endsWith(v.good+','+v.other));}
+  else {assert(l.good.includes('ip helper-address '+v.server));assert(l.bad.includes('not configured'));assert(vlanVariantObservation(l,'show ip route',false).includes(v.server.split('.').slice(0,3).join('.')));}
+ }
+}
+console.log('PASS: versioned Trunk and DHCP Relay variants, policy compatibility, CLI/help consistency');
+
+import {ospfVariants} from './dist/incident-variants.js';
+assert.equal(selectIncidentVariant('INC-01',2,()=>0),undefined);
+assert.equal(selectIncidentVariant('INC-01',3,()=>0),ospfVariants[0].id);
+for(const v of ospfVariants){
+ const l=variantFor(variantFixtures.find(x=>x.id==='INC-01'),v.id);
+ assert(l.bad.includes('Hello '+v.hello));assert(l.good.includes('Hello 10'));
+ assert(variantCauseMatches(l,l.cause));assert(!variantCauseMatches(l,'Hello 20と10が不一致'));
+ assert.equal(vlanVariantObservation(l,'show ip ospf neighbor',false).split('\n').length,2);
+ assert.equal(vlanVariantObservation(l,'show ip ospf neighbor',true).split('\n').length,3);
+ assert(variantHelp(l).includes('show peer ospf timers'));
+ assert(vlanVariantObservation(l,'show peer ospf timers',false).includes('Hello 10'));
+ assert(variantTopology(l).includes(v.net));
+}
+console.log('PASS: OSPF versioned timer variants and observation consistency');
