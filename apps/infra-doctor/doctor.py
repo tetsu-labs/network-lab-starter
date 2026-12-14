@@ -17,6 +17,7 @@ from docker_checks import docker_status
 from filebridge import import_diagnostics
 import incidents
 from cisco_checks import import_interface_status
+from aws_checks import subnet_status
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -91,6 +92,10 @@ def main():
     bridge.add_argument("file", type=Path)
     cisco = sub.add_parser("cisco")
     cisco.add_argument("file", type=Path)
+    aws = sub.add_parser("aws-subnet")
+    aws.add_argument("subnet")
+    aws.add_argument("--profile", required=True)
+    aws.add_argument("--region", required=True)
     incident = sub.add_parser("incidents")
     incident.add_argument("--db", required=True, type=Path)
     incident_actions = incident.add_subparsers(dest="incident_action", required=True)
@@ -139,6 +144,11 @@ def main():
             else:
                 result = incidents.set_status(a.db, a.id, a.status)
         except (OSError, ValueError, sqlite3.Error) as exc:
+            p.error(str(exc))
+    elif a.mode=="aws-subnet":
+        try:
+            result = subnet_status(a.profile, a.region, a.subnet, command)
+        except ValueError as exc:
             p.error(str(exc))
     elif a.mode=="gateways": result=gateway_checks(collect(command),command)
     elif a.mode=="local-port":

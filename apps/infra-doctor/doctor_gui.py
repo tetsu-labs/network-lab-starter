@@ -6,6 +6,7 @@ from pathlib import Path
 
 from dns_checks import dns_config
 from cisco_checks import import_interface_status
+from aws_checks import subnet_status
 from docker_checks import docker_status
 from filebridge import import_diagnostics
 from host_inventory import collect, environment
@@ -28,6 +29,8 @@ def operations(command, diagnose, analyze, labs):
         "Docker": ((), lambda: docker_status(environment(), command)),
         "File Bridge 診断の取込": (("file",), import_diagnostics),
         "Cisco インターフェース状態": (("file",), import_interface_status),
+        "AWS サブネット": (("profile", "region", "subnet"), lambda profile, region, subnet:
+                            subnet_status(profile, region, subnet, command)),
         "障害ログの分類": (("file",), analyze),
         "NETLAB シナリオ": ((), labs),
     }
@@ -68,7 +71,8 @@ def launch(command, diagnose, analyze, labs):
     form = ttk.Frame(content, padding=(0, 8))
     form.pack(fill="x")
     labels = {"host": "ホスト名またはIP", "port": "TCPポート", "address": "バインド先IP",
-              "file": "診断ファイル"}
+              "file": "診断ファイル", "profile": "AWS プロファイル", "region": "AWS リージョン",
+              "subnet": "サブネット ID"}
     defaults = {"port": "443", "address": "0.0.0.0"}
     inputs = {}
     responses = queue.Queue()

@@ -55,3 +55,7 @@ The database is created on the first explicit record operation. Identical normal
 ## Cisco interface status
 
 Save the full Cisco IOS or IOS XE `show interfaces status` table to UTF-8 text. Import it with `python apps/infra-doctor/doctor.py cisco interfaces.txt` or use the desktop interface. The parser reports observed port state and VLAN. Capture completeness and service impact require operator verification. [Cisco command reference](https://www.cisco.com/c/en/us/td/docs/switches/lan/catalyst9300/software/release/26-x/configuration_guide/int_hw/b_26x_int_and_hw_9300_cg/configuring_interface_characteristics.html)
+
+## AWS subnet
+
+With AWS CLI v2 and an authorized profile with `ec2:DescribeSubnets`, run `python apps/infra-doctor/doctor.py aws-subnet subnet-12345678 --profile operations --region ap-northeast-1`. InfraDoctor queries the specified subnet for state and available IPv4 addresses. A pending subnet or exhausted IPv4 capacity produces a warning. Reachability, routing and security group effects require separate evidence. [AWS CLI reference](https://docs.aws.amazon.com/cli/latest/reference/ec2/describe-subnets.html)
