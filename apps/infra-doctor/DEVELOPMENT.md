@@ -13,7 +13,7 @@ Base branch `infra-doctor-v01`, verified baseline `ed74b34f212e41ba7d8a003e59b5c
 | 7. SQLite incident management | Explicit CLI record, list, show and status history implemented. Full regression 43/43 on Windows, including SQLite persistence and idempotent retries. |
 | 8. Cisco diagnostics | Offline IOS/IOS XE interface status import implemented. Full regression 44/44 on Windows. Actual Catalyst captures and model-specific layouts pending. |
 | 9. AWS diagnostics | Explicit single-subnet DescribeSubnets check implemented for subnet state and remaining IPv4 capacity. Full regression 46/46 on Windows. Live AWS CLI execution and IAM permissions pending. |
-| 10. EXE and distribution testing | Pending stage 9. |
+| 10. EXE and distribution testing | Windows 11 x64 one-file EXE built with PyInstaller 6.14.2 and Python 3.12.3. Smoke script passed from a temporary directory outside the repository. Clean Windows VM, signing and endpoint security acceptance pending. |
 | 11. Security audit | Pending stage 10. |
 
 Existing entry points provide OS resolver and TCP checks, read-only host inventory, explicit ICMP and loopback checks, Windows/WSL peer checks, TCP listener lists, JSONL incident triage and simulated NETLAB scenarios. Their existing response formats remain supported. Historical baseline CI was reported passing on Windows and Ubuntu with Python 3.10 and 3.12. Use the PR checks to verify the same matrix for new changes.

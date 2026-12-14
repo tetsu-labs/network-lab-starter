@@ -59,3 +59,14 @@ Save the full Cisco IOS or IOS XE `show interfaces status` table to UTF-8 text. 
 ## AWS subnet
 
 With AWS CLI v2 and an authorized profile with `ec2:DescribeSubnets`, run `python apps/infra-doctor/doctor.py aws-subnet subnet-12345678 --profile operations --region ap-northeast-1`. InfraDoctor queries the specified subnet for state and available IPv4 addresses. A pending subnet or exhausted IPv4 capacity produces a warning. Reachability, routing and security group effects require separate evidence. [AWS CLI reference](https://docs.aws.amazon.com/cli/latest/reference/ec2/describe-subnets.html)
+
+## Windows trial build
+
+On Windows with Python, Tkinter and PyInstaller installed, run from the repository root:
+
+```powershell
+python -m PyInstaller --noconfirm --workpath ../infra-doctor-build/work --distpath ../infra-doctor-build/dist apps/infra-doctor/InfraDoctor.spec
+& ./apps/infra-doctor/Test-InfraDoctorExe.ps1 -Executable ../infra-doctor-build/dist/InfraDoctor.exe
+```
+
+Use `InfraDoctor.exe --help` for the CLI or `InfraDoctor.exe gui` for the desktop view. AWS CLI, Docker and OS diagnostic utilities still come from the host. The trial build is unsigned. [PyInstaller runtime documentation](https://www.pyinstaller.org/en/stable/runtime-information.html)

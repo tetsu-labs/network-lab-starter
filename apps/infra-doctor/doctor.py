@@ -19,7 +19,8 @@ import incidents
 from cisco_checks import import_interface_status
 from aws_checks import subnet_status
 
-ROOT = Path(__file__).resolve().parents[2]
+APP_DIR = Path(__file__).resolve().parent
+SCENARIOS = (APP_DIR if getattr(sys, "frozen", False) else APP_DIR.parents[1]) / "dist" / "scenarios.json"
 
 def command(args, *, env=None):
     if not shutil.which(args[0]):
@@ -71,7 +72,7 @@ def diagnose(host, port):
     return result
 
 def labs():
-    data=json.loads((ROOT/"dist/scenarios.json").read_text(encoding="utf-8"))
+    data=json.loads(SCENARIOS.read_text(encoding="utf-8"))
     return [{"id":x["id"],"category":x["cat"],"title":x["title"],"command":x["cmd"],"source":"simulation"} for x in data]
 
 def analyze(path):
