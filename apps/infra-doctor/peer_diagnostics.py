@@ -30,7 +30,7 @@ def listeners(port, kind, command):
         probe = command(["powershell.exe","-NoProfile","-NonInteractive","-Command",script])
         if probe.get("status") == "OK":
             try:
-                data = json.loads(probe.get("detail","").strip() or "[]")
+                data = json.loads(probe.get("stdout", probe.get("detail", "")).strip() or "[]")
                 if isinstance(data,dict):
                     data = [data]
                 if not isinstance(data,list) or any(not isinstance(r,dict) or r.get("LocalPort") != port for r in data):
@@ -45,7 +45,7 @@ def listeners(port, kind, command):
         probe = command(["ss","-H","-ltnp","sport","=",":"+str(port)])
         if probe.get("status") != "OK":
             return {"port":port,"status":"UNKNOWN","listeners":[],"detail":"ss unavailable or failed"}
-        for line in probe.get("detail","").splitlines():
+        for line in probe.get("stdout", probe.get("detail", "")).splitlines():
             if not line.strip():
                 continue
             fields = line.split(None,5)

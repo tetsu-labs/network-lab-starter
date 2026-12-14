@@ -39,7 +39,7 @@ def _json_rows(probe):
     if probe.get("status") != "OK":
         return None
     try:
-        rows = json.loads(probe["detail"])
+        rows = json.loads(probe.get("stdout", probe.get("detail", "")))
         if isinstance(rows, dict):
             rows = [rows]
         if isinstance(rows, list) and all(isinstance(r, dict) for r in rows):

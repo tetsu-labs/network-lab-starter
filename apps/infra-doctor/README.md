@@ -70,3 +70,5 @@ python -m PyInstaller --noconfirm --workpath ../infra-doctor-build/work --distpa
 ```
 
 Use `InfraDoctor.exe --help` for the CLI or `InfraDoctor.exe gui` for the desktop view. AWS CLI, Docker and OS diagnostic utilities still come from the host. The trial build is unsigned. [PyInstaller runtime documentation](https://www.pyinstaller.org/en/stable/runtime-information.html)
+
+JSONL input is limited to 16 MiB, Cisco captures to 1 MiB and File Bridge snapshots to 256 KiB. Diagnostic commands use the host's absolute PATH entries. See DEVELOPMENT.md for source audit findings and remaining deployment checks.

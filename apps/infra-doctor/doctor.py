@@ -1,9 +1,9 @@
 """Read-only local diagnostics; no shell, no configuration changes."""
 import argparse
 import json
+import os
 import platform
 import socket
-import shutil
 import sqlite3
 import subprocess
 import sys
@@ -21,16 +21,42 @@ from aws_checks import subnet_status
 
 APP_DIR = Path(__file__).resolve().parent
 SCENARIOS = (APP_DIR if getattr(sys, "frozen", False) else APP_DIR.parents[1]) / "dist" / "scenarios.json"
+LOG_LIMIT = 16 * 1024 * 1024
+PROBE_COMMANDS = {"aws", "docker", "ip", "ipconfig", "ping", "powershell.exe", "route", "ss"}
+
+
+def probe_executable(name, search_path, windows):
+    if name not in PROBE_COMMANDS:
+        return None
+    executable = name + ".exe" if windows and not name.endswith(".exe") else name
+    for entry in search_path.split(os.pathsep):
+        folder = Path(entry.strip('"'))
+        if not folder.is_absolute():
+            continue
+        candidate = folder / executable
+        if candidate.is_file() and os.access(candidate, os.X_OK):
+            return str(candidate)
+    return None
 
 def command(args, *, env=None):
-    if not shutil.which(args[0]):
+    environment_vars = os.environ if env is None else env
+    executable = probe_executable(args[0], environment_vars.get("PATH", os.defpath), os.name == "nt")
+    if executable is None:
         return {"status":"UNKNOWN","detail":"command unavailable"}
     try:
-        p = subprocess.run(args, capture_output=True, text=True, errors="replace", timeout=8, env=env)
-        return {"status":"OK" if p.returncode == 0 else "UNKNOWN",
-                "returncode":p.returncode,"detail":(p.stdout+p.stderr)[:16000]}
-    except (OSError, subprocess.TimeoutExpired) as e:
-        return {"status":"UNKNOWN","detail":str(e)}
+        p = subprocess.run([executable, *args[1:]], stdin=subprocess.DEVNULL,
+                           capture_output=True, text=True, errors="replace", timeout=8, env=env)
+        combined = p.stdout + p.stderr
+        result = {"status": "OK" if p.returncode == 0 else "UNKNOWN",
+                  "returncode": p.returncode, "detail": combined[:16000], "stdout": p.stdout[:16000]}
+        if len(combined) > 16000:
+            result["status"] = "UNKNOWN"
+            result["truncated"] = True
+        return result
+    except subprocess.TimeoutExpired:
+        return {"status": "UNKNOWN", "detail": "command timed out"}
+    except OSError:
+        return {"status": "UNKNOWN", "detail": "command could not start"}
 
 def diagnose(host, port):
     if not isinstance(host, str) or not host or len(host)>253 or any(c.isspace() or ord(c)<32 or ord(c)==127 for c in host):
@@ -76,7 +102,17 @@ def labs():
     return [{"id":x["id"],"category":x["cat"],"title":x["title"],"command":x["cmd"],"source":"simulation"} for x in data]
 
 def analyze(path):
-    events=[json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    with path.open("rb") as stream:
+        raw = stream.read(LOG_LIMIT + 1)
+    if len(raw) > LOG_LIMIT:
+        raise ValueError("log exceeds 16 MiB")
+    events = []
+    for number, line in enumerate(raw.decode("utf-8-sig").splitlines(), 1):
+        if line.strip():
+            try:
+                events.append(json.loads(line))
+            except (ValueError, RecursionError) as exc:
+                raise ValueError(f"invalid JSON on log line {number}") from exc
     return build_report(events,source="imported-log")
 
 def main():
@@ -117,7 +153,11 @@ def main():
     if a.mode=="diagnose":
         if not 1<=a.port<=65535: p.error("invalid port")
         result=diagnose(a.host,a.port)
-    elif a.mode=="logs": result=analyze(a.file)
+    elif a.mode=="logs":
+        try:
+            result = analyze(a.file)
+        except (OSError, ValueError) as exc:
+            p.error(str(exc))
     elif a.mode=="inventory": result=collect(command)
     elif a.mode=="dns-config": result=dns_config(command)
     elif a.mode=="docker": result=docker_status(environment(), command)

@@ -10,6 +10,7 @@ STATES = ("OPEN", "INVESTIGATING", "RESOLVED")
 def record(database, report):
     payload = json.dumps(report, ensure_ascii=False, allow_nan=False)
     with closing(sqlite3.connect(database)) as connection, connection:
+        connection.execute("BEGIN IMMEDIATE")
         connection.execute("""
             CREATE TABLE IF NOT EXISTS incidents (
                 id INTEGER PRIMARY KEY,

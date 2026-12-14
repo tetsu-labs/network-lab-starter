@@ -23,7 +23,7 @@ def docker_status(kind, command):
            if not key.upper().startswith("DOCKER_")}
     args = ["docker", "--host", endpoint]
     version = command(args + ["version", "--format", "{{.Server.Version}}"], env=env)
-    engine = version.get("detail", "").strip()
+    engine = version.get("stdout", version.get("detail", "")).strip()
     if version["status"] != "OK" or not re.fullmatch(r"[0-9][a-zA-Z0-9.+~_-]{0,79}", engine):
         return {**result, "detail": "Local Docker Engine version unavailable"}
     result["engine"] = engine
@@ -33,7 +33,7 @@ def docker_status(kind, command):
     if listing["status"] != "OK":
         return {**result, "detail": "Container listing unavailable"}
     rows = []
-    for line in listing["detail"].splitlines():
+    for line in listing.get("stdout", listing.get("detail", "")).splitlines():
         entry = re.fullmatch(r"([a-f0-9]{64}) ([a-z]+) ([a-z-]*)", line.rstrip("\r"))
         if not entry or len(rows) >= LIMIT:
             return {**result, "detail": "Unexpected container listing format"}

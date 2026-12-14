@@ -25,7 +25,7 @@ def subnet_status(profile, region, subnet_id, command):
     if probe["status"] != "OK":
         return {**result, "detail": "AWS CLI request unavailable. Check CLI, credentials and permissions."}
     try:
-        rows = json.loads(probe["detail"])
+        rows = json.loads(probe.get("stdout", probe.get("detail", "")))
         if not isinstance(rows, list) or len(rows) != 1 or not isinstance(rows[0], dict):
             raise ValueError("unexpected subnet result")
         subnet = rows[0]
