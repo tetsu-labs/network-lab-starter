@@ -83,6 +83,7 @@ def main():
     sub.add_parser("inventory")
     sub.add_parser("dns-config")
     sub.add_parser("docker")
+    sub.add_parser("gui")
     bridge = sub.add_parser("filebridge")
     bridge.add_argument("file", type=Path)
     sub.add_parser("gateways")
@@ -100,6 +101,13 @@ def main():
     elif a.mode=="inventory": result=collect(command)
     elif a.mode=="dns-config": result=dns_config(command)
     elif a.mode=="docker": result=docker_status(environment(), command)
+    elif a.mode=="gui":
+        try:
+            from doctor_gui import launch
+            launch(command, diagnose, analyze, labs)
+        except ImportError:
+            p.error("The desktop interface requires Tkinter.")
+        return
     elif a.mode=="filebridge":
         try:
             result = import_diagnostics(a.file)

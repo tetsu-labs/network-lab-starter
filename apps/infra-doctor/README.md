@@ -36,3 +36,7 @@ Run `python apps/infra-doctor/doctor.py peer <peer-IP> --port 443` separately on
 - `python apps/infra-doctor/doctor.py filebridge snapshot.json` imports a File Bridge RC31/RC32 diagnostics response. Save the JSON body of the authenticated, local `GET /api/diagnostics` (without an `op` parameter) from an existing File Bridge session. InfraDoctor reads the file locally and reports timestamped server-side evidence.
 
 See [development status](DEVELOPMENT.md) for regression results and pending real-environment checks.
+
+## Desktop interface
+
+Run `python apps/infra-doctor/doctor.py gui` with Tkinter installed. Select a diagnostic, fill in the fields it requests, and run it to see the JSON evidence. Network probes run only when selected and started.

@@ -9,7 +9,7 @@ Base branch `infra-doctor-v01`, verified baseline `ed74b34f212e41ba7d8a003e59b5c
 | 3. Port conflict | Implemented. Full regression 34/34 on Windows. Live listener query returned UNKNOWN in the execution environment. Windows and Linux populated listener tables, WSL and dual-stack bind behavior pending. |
 | 4. Docker diagnostics | Implemented. Full regression 37/37 on Windows. Local Engine unavailable to the execution environment. Running Engine on Linux/WSL and Docker Desktop on Windows pending. |
 | 5. FileBridge compatibility/integration | Offline diagnostics import implemented. Synthetic payload tests and full regression 39/39 on Windows. Real File Bridge Windows snapshot import pending. |
-| 6. Integrated GUI | Pending stage 5. |
+| 6. Integrated GUI | Tk desktop UI implemented, with background execution of existing diagnostics. Full regression 41/41 on Windows. Tk root starts on Windows; interactive desktop acceptance pending. |
 | 7. SQLite incident management | Pending stage 6. |
 | 8. Cisco diagnostics | Pending stage 7. |
 | 9. AWS diagnostics | Pending stage 8. |
