@@ -17,6 +17,8 @@ from docker_diagnostics import diagnose_docker
 from docker_extended import extend_docker
 from docker_evidence import add_evidence
 from docker_correlation import topology, runbook
+from filesystem_checks import filesystem
+from docker_peer import container_peer
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -95,6 +97,8 @@ def main():
     dock.add_argument("--log-summary",action="store_true"); dock.add_argument("--storage",action="store_true")
     dock.add_argument("--tail",type=int,default=100)
     dock.add_argument("--topology",action="store_true"); dock.add_argument("--runbook",action="store_true")
+    disk=sub.add_parser("filesystem"); disk.add_argument("path",type=Path); disk.add_argument("--threshold",type=int,default=90)
+    dp=sub.add_parser("docker-peer"); dp.add_argument("container_id"); dp.add_argument("target"); dp.add_argument("--port",type=int,required=True); dp.add_argument("--allow-exec",action="store_true")
     a=p.parse_args()
     if a.mode=="diagnose":
         if not 1<=a.port<=65535: p.error("invalid port")
@@ -118,6 +122,14 @@ def main():
         except ValueError as exc: p.error(str(exc))
     elif a.mode=="port-conflict":
         try: result=bind_conflict(a.address,a.port,listeners(a.port,environment(),command))
+        except ValueError as exc: p.error(str(exc))
+    elif a.mode=="filesystem":
+        try: result=filesystem(a.path,a.threshold)
+        except ValueError as exc: p.error(str(exc))
+    elif a.mode=="docker-peer":
+        try:
+            docker_env={k:v for k,v in os.environ.items() if not k.upper().startswith("DOCKER_")}
+            result=container_peer(environment(),lambda args: command(args,env=docker_env),a.container_id,a.target,a.port,allow_exec=a.allow_exec)
         except ValueError as exc: p.error(str(exc))
     elif a.mode=="docker":
         try:
