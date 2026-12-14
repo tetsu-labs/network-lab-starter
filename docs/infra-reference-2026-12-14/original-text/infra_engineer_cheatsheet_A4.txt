@@ -1,0 +1,534 @@
+<PARSED TEXT FOR PAGE: 1 / 8>
+                                   インフラエンジニア実務チートシート
+                               A4印刷用・現場携帯版 / Linux・NW・AWS・障害対応・報告テンプレ中心
+
+    使い方: まず「障害切り分け」と「報告テンプレ」を覚える。次にLinux・ネットワーク・AWSの順で確認コマンドを反復する。資格より
+    、再現可能な手順とログに基づく説明が実務価値になる。
+
+    0. 最優先で覚える順番
+順位             領域                                  実務での意味
+1              障害切り分け                              何が壊れているかを短時間で分解する
+2              Linux基本                             状態確認、ログ確認、サービス操作
+3              ネットワーク                              IP/DNS/ポート/経路の確認
+4              監視・ログ                               アラートの意味、異常時刻、影響範囲の把握
+5              AWS基礎                               VPC/EC2/SG/ALB/RDS/CloudWatch
+6              手順書・報告                              変更作業と障害対応の再現性を作る
+7              Git/Shell/IaC                       設定・手順・構成をコードで管理する
+
+
+    1. 障害対応フロー
+    最初に確認する9項目
+    ・何が起きているか: エラー内容、対象システム、利用者の症状
+    ・いつからか: 発生時刻、検知時刻、直前の変更
+    ・影響範囲: 全体/一部拠点/特定ユーザー/特定機能
+    ・再現性: 常時発生か、断続的か、特定条件か
+    ・直近変更: リリース、設定変更、証明書更新、NW変更
+    ・ログ: OS、ミドルウェア、アプリ、LB、DB、監視
+    ・切り分け: NW/OS/ミドル/アプリ/DB/外部サービス
+    ・復旧優先か原因調査優先か: 業務影響で判断
+    ・暫定対応と恒久対応を分ける
+    障害時の禁止事項
+    ・推測で本番を触らない
+    ・作業前の状態を記録せずに変更しない
+    ・ログを消さない
+    ・分からないのに分かったふりをしない
+    ・想定外の追加作業を勝手にしない
+    報告テンプレ
+    ■■■■■■■■■■Web■■■■■■
+    ■■■■■■2026/06/09 14:20■
+    ■■■■■■■■■■■■■■ / ■■■■ / ■■■■■■■■
+    ■■■■■■ping: OK / SSH: OK / HTTP: NG / nginx: stopped
+    ■■■■nginx■■■■■■
+    ■■■■systemctl restart nginx ■■
+    ■■■■■■■■■■■■■■■
+    ■■■■■■■■■■■■■■■■■■■■■■■■■
+
+    2. Linux基本コマンド
+目的                         コマンド
+基本情報                       hostname / whoami / date / uptime / uname -a / cat /etc/os-release
+CPU・メモリ                    top / htop / free -h / vmstat 1
+ディスク                       df -h / du -sh /var/log/* / iostat
+プロセス                       ps aux / ps aux ¦ grep nginx / pgrep nginx / kill -9 PID
+サービス                       systemctl status¦start¦stop¦restart¦enable nginx
+ログ                         journalctl -xe / journalctl -u nginx / tail -f /var/log/messages
+ファイル                       ls -la / cp file file.bak / mv / rm / mkdir / touch / less / vi
+権限                         chmod 644 file / chmod 755 script.sh / chown user:group file
+
+    systemd頻出
+    systemctl status nginx
+    systemctl restart nginx
+    journalctl -u nginx --since "1 hour ago"
+    journalctl -xe
+
+    権限の読み方
+表記                         意味
+r                          read = 4
+
+
+Infrastructure Engineer Cheat Sheet - A4                                                        1
+<PARSED TEXT FOR PAGE: 2 / 8>
+表記                           意味
+w                            write = 2
+x                            execute = 1
+644                          所有者rw、グループr、その他r
+755                          所有者rwx、グループrx、その他rx
+
+
+ 3. ログ確認
+ 見るログ
+対象                               例
+OS共通                             /var/log/messages, /var/log/syslog, journalctl -xe
+認証                               /var/log/secure, /var/log/auth.log
+Web                              /var/log/nginx/access.log, /var/log/nginx/error.log
+cron                             /var/log/cron, grep CRON /var/log/syslog
+AWS                              CloudWatch Logs, ALB access log, VPC Flow Logs
+
+ 検索キーワード
+ error failed denied timeout refused killed oom permission
+ no space left segmentation fault authentication failure
+
+ OOM確認
+ dmesg | grep -i kill
+ grep -i "out of memory" /var/log/messages
+
+ 4. ネットワーク切り分け
+ Linux
+ ip a
+ ip r
+ ping 8.8.8.8
+ ping example.com
+ traceroute example.com
+ dig example.com
+ nslookup example.com
+ ss -tulnp
+ curl -I https://example.com
+ nc -vz example.com 443
+
+ Windows / PowerShell
+ ipconfig /all
+ ping 8.8.8.8
+ tracert example.com
+ nslookup example.com
+ Test-NetConnection example.com -Port 443
+ netstat -ano
+
+ 判断ロジック
+結果                                                      推定
+8.8.8.8 OK / google.com NG                              DNS障害の可能性
+8.8.8.8 NG                                              経路、GW、FW、回線、NICの可能性
+ping OK / Web NG                                        ポート、FW、Webサーバ、アプリの可能性
+名前解決OK / ポートNG                                          FW、SG、NACL、サービス停止の可能性
+ポートOK / 500系                                            アプリ、DB、ミドルウェアの可能性
+
+
+ 5. ポート番号
+                                           用途                         ポート              用途           ポート
+                                           SSH                        22               HTTP         80
+                                           HTTPS                      443              DNS          53
+                                           SMTP                       25               Submission   587
+                                           IMAPS                      993              POP3S        995
+                                           RDP                        3389             MySQL        3306
+                                           PostgreSQL                 5432             Redis        6379
+                                           LDAP                       389              LDAPS        636
+                                           NTP                        123              SNMP         161
+
+
+ 6. OSI実務モデル
+層                   見るもの                                                     確認
+L1 物理               電源、ケーブル、リンクランプ                                           現地確認
+
+
+
+Infrastructure Engineer Cheat Sheet - A4                                                                   2
+<PARSED TEXT FOR PAGE: 3 / 8>
+層                   見るもの                                       確認
+L2 データリンク           MAC、VLAN、スイッチ                              show mac address-table
+L3 ネットワーク           IP、ルーティング                                  ping, traceroute, ip r
+L4                  TCP/UDP、ポート                                ss, netstat, nc
+トランスポート
+L5-7 アプリ            HTTP、DNS、認証、アプリ                            curl, dig, logs
+
+ 実務では「IP疎通 -> 名前解決 -> ポート開放 -> アプリ応答 -> ログ」の順で潰す。
+
+ 7. IPアドレス / サブネット
+                             CIDR            マスク                                        IP数   使用可能数
+                             /24             255.255.255.0                              256   254
+                             /25             255.255.255.128                            128   126
+                             /26             255.255.255.192                            64    62
+                             /27             255.255.255.224                            32    30
+                             /28             255.255.255.240                            16    14
+                             /29             255.255.255.248                            8     6
+                             /30             255.255.255.252                            4     2
+                             /32             255.255.255.255                            1     1
+
+ プライベートIP
+ 10.0.0.0/8
+ 172.16.0.0/12
+ 192.168.0.0/16
+
+ 8. DNS
+レコード                     意味
+A                        ドメイン -> IPv4
+AAAA                     ドメイン -> IPv6
+CNAME                    別名
+MX                       メールサーバ
+TXT                      SPF/DKIM/認証系
+NS                       権威DNS
+PTR                      逆引き
+
+ dig example.com
+ dig example.com A
+ dig example.com MX
+ dig example.com TXT
+ dig @8.8.8.8 example.com
+ nslookup example.com
+
+ DNS障害で多い原因
+  ・レコード誤設定
+  ・TTL反映待ち
+  ・権威DNSミス
+  ・キャッシュ残り
+  ・社内DNSだけ古い
+  ・名前解決先が想定外
+
+ 9. HTTP / Webサーバ
+ curl -I https://example.com
+ curl -v https://example.com
+ curl -k https://example.com
+ curl -H "Host: example.com" http://IP■■■■
+
+コード            意味                          見る場所
+200            OK                          正常応答
+301/302        リダイレクト                      URL/リダイレクト設定
+401            認証必要                        認証設定
+403            権限なし                        権限/ACL/WAF
+404            見つからない                      URL/ルーティング/配置
+500            内部エラー                       アプリ/ミドル
+502            Bad Gateway                 LB/Proxy先停止
+503            利用不可                        サービス停止/過負荷
+504            Timeout                     DB遅延/NW遅延
+
+
+
+
+Infrastructure Engineer Cheat Sheet - A4                                                              3
+<PARSED TEXT FOR PAGE: 4 / 8>
+ 10. SSH
+ ssh user@host
+ ssh -i key.pem user@host
+ scp file user@host:/tmp/
+ nc -vz host 22
+ ssh -vvv user@host
+ systemctl status sshd
+ tail -f /var/log/secure
+
+ SSH不可の確認順
+  ・IP/ホスト名が正しいか
+  ・名前解決できるか
+  ・22番が開いているか
+  ・FW/SGで許可されているか
+  ・鍵が正しいか
+  ・ユーザー名が正しいか
+  ・sshdが起動しているか
+
+ 11. Windows Server / AD
+ PowerShell
+ hostname
+ whoami
+ Get-Service
+ Get-Process
+ Get-EventLog -LogName System -Newest 50
+ Resolve-DnsName example.com
+ Test-NetConnection example.com -Port 443
+
+ Active Directoryで見るもの
+項目                            理由
+DNS                           AD依存度が高い
+時刻同期                          Kerberos認証に影響
+DC疎通                          ログオン・認証に影響
+アカウントロック                      ログオン不可原因
+GPO適用                         設定不整合の原因
+権限グループ                        アクセス権問題の原因
+
+
+ 12. AWS基本
+サービス                              用途
+EC2                               仮想サーバ
+VPC                               仮想ネットワーク
+Subnet                            サブネット
+Route Table                       経路制御
+Internet Gateway                  Internet接続
+NAT Gateway                       Private Subnetから外向き通信
+Security Group                    インスタンス単位FW
+NACL                              サブネット単位FW
+ALB                               L7ロードバランサ
+NLB                               L4ロードバランサ
+RDS                               マネージドDB
+S3                                オブジェクトストレージ
+IAM                               権限管理
+CloudWatch                        監視・ログ
+Route 53                          DNS
+Systems Manager                   運用管理
+
+
+ AWS障害切り分け
+  ・EC2が起動しているか
+  ・ステータスチェックは通っているか
+  ・Security Groupは許可されているか
+  ・NACLは許可されているか
+  ・Route Tableは正しいか
+  ・Public IP / Elastic IPはあるか
+  ・ALB Target GroupはHealthyか
+  ・アプリのポートはListenしているか
+
+
+Infrastructure Engineer Cheat Sheet - A4                  4
+<PARSED TEXT FOR PAGE: 5 / 8>
+  ・CloudWatch Logsにエラーはあるか
+ SGとNACL
+                            項目                Security Group   NACL
+                            適用単位              ENI/EC2          Subnet
+                            状態                ステートフル           ステートレス
+                            許可/拒否             Allowのみ          Allow/Deny
+                            実務頻度              高い               中程度
+
+
+ 13. 監視
+ 監視対象
+  ・死活監視
+  ・CPU使用率
+  ・メモリ使用率
+  ・ディスク使用率
+  ・ロードアベレージ
+  ・プロセス監視
+  ・ポート監視
+  ・ログ監視
+  ・証明書期限
+  ・バックアップ成否
+  ・バッチ成否
+ アラート時に見る順
+  ・アラート内容
+  ・発生時刻
+  ・対象ホスト
+  ・閾値と現在値
+  ・過去推移
+  ・同時発生アラート
+  ・直近変更
+  ・ログ
+  ・復旧要否
+項目                                 注意目安
+CPU                                80%以上継続
+メモリ                                空き不足、Swap多発
+ディスク                               80%以上注意、90%以上危険
+Load Average                       CPUコア数を継続超過
+HTTP 5xx                           急増で障害疑い
+レイテンシ                              平常時より大幅増
+
+
+ 14. セキュリティ最低限
+  ・不要ポートを開けない
+  ・SSHを0.0.0.0/0で全開放しない
+  ・rootログイン禁止
+  ・パスワード認証より鍵認証
+  ・IAMは最小権限
+  ・MFA有効化
+  ・秘密情報をGitに上げない
+  ・ログを残す
+  ・バックアップを取る
+  ・脆弱性対応を放置しない
+ 危険な設定
+  ・0.0.0.0/0でSSH許可
+  ・S3バケット公開
+  ・IAM AdministratorAccess乱用
+  ・DBをPublic Subnetに置く
+  ・秘密鍵を共有フォルダに放置
+  ・本番で直接手作業変更
+
+ 15. バックアップ
+  ・何をバックアップしているか
+
+Infrastructure Engineer Cheat Sheet - A4                                    5
+<PARSED TEXT FOR PAGE: 6 / 8>
+  ・どこに保存しているか
+  ・何世代残すか
+  ・復元手順はあるか
+  ・復元テスト済みか
+  ・暗号化しているか
+  ・失敗時に通知されるか
+ バックアップは「取得」ではなく「復元できること」が本体。復元未検証のバックアップは、障害時の保険として弱い。
+
+ 16. 手順書・変更作業
+ 良い手順書
+  ・前提条件が明確
+  ・作業対象が明確
+  ・コマンドがコピペ可能
+  ・確認コマンドがある
+  ・正常結果が書いてある
+  ・異常時の戻し手順がある
+  ・作業ログの残し方がある
+ 作業テンプレ
+ ■■■■■Nginx■■■■■
+ ■■■■web-01
+ ■■■■■■systemctl status nginx
+ ■■■■sudo systemctl restart nginx
+ ■■■■■■systemctl status nginx / curl -I http://localhost
+ ■■■■■■■■■■■■■■■■■■ -> nginx■■■
+
+ 変更作業の原則
+  ・作業前: 対象確認、バックアップ、影響範囲、作業時間、切り戻し、連絡
+  ・作業中: 実行ログを残す、手順書通り、想定外なら止める
+  ・作業後: 正常性確認、監視確認、関係者報告、記録更新
+
+ 17. Git / Shell / IaC
+ Git
+ git status
+ git clone <url>
+ git pull
+ git add .
+ git commit -m "message"
+ git push
+ git log --oneline
+ git diff
+
+ Shell
+ #!/bin/bash
+ set -e
+
+ echo "start"
+ df -h
+ free -h
+ echo "done"
+
+ # $0: script name / $1: first arg / $?: exit code
+
+ Terraform
+ terraform init
+ terraform fmt
+ terraform validate
+ terraform plan
+ terraform apply
+ terraform destroy
+ 注意: stateを消さない。本番でdestroyしない。planを読まずにapplyしない。手作業変更とTerraform管理を混ぜない。
+
+ Ansible
+ ansible all -m ping
+ ansible-playbook site.yml
+
+ 18. Docker / Kubernetes 最低限
+ Docker
+ docker ps
+ docker ps -a
+ docker logs <container>
+ docker exec -it <container> bash
+ docker restart <container>
+ docker compose up -d
+ docker compose logs -f
+ docker compose down
+
+
+Infrastructure Engineer Cheat Sheet - A4                                  6
+<PARSED TEXT FOR PAGE: 7 / 8>
+ Kubernetes
+ kubectl get pods
+ kubectl get svc
+ kubectl get deploy
+ kubectl describe pod <pod>
+ kubectl logs <pod>
+ kubectl exec -it <pod> -- sh
+ kubectl rollout restart deploy/<name>
+  ・PodがRunningか
+  ・Restart回数
+  ・Events
+  ・Logs
+  ・Service
+  ・Ingress
+  ・ConfigMap/Secret
+  ・Node状態
+
+ 19. DB接続障害
+  ・DBサーバは起動しているか
+  ・ポートはListenしているか
+  ・NW的に到達できるか
+  ・認証情報は正しいか
+  ・接続元IPは許可されているか
+  ・最大接続数に達していないか
+  ・ディスク容量はあるか
+  ・スロークエリはあるか
+ nc -vz db.example.com 3306
+ mysql -h db.example.com -u user -p
+ psql -h db.example.com -U user -d dbname
+
+ 20. よくある障害と原因
+事象                                 よくある原因
+SSHできない                            SG/FW、鍵違い、ユーザー違い、sshd停止
+Webが見えない                           Web停止、DNS、FW、証明書、アプリ障害
+500エラー                             アプリ例外、DB接続不可、設定ミス
+502エラー                             リバースプロキシ先停止
+503エラー                             メンテ中、過負荷、プロセス停止
+504エラー                             タイムアウト、DB遅延
+ディスク満杯                             ログ肥大、バックアップ残骸
+CPU高騰                              バッチ、無限ループ、高負荷アクセス
+メモリ不足                              メモリリーク、プロセス肥大、OOM
+DNS不通                              レコード誤り、DNSサーバ障害、キャッシュ
+認証不可                               パスワード期限、アカウントロック、AD障害
+
+
+ 21. 略語
+                        略語                 意味                   略語             意味
+                        NW                 Network              SV             Server
+                        FW                 Firewall             LB             Load Balancer
+                        DB                 Database             AD             Active Directory
+                        DNS                Domain Name System   DHCP           IP自動配布
+                        VPN                仮想専用線                NAT            アドレス変換
+                        ACL                アクセス制御               SG             Security Group
+                        IAM                権限管理                 SLA            品質保証
+                        RTO                復旧目標時間               RPO            復旧目標地点
+                        MTTR               平均復旧時間               IaC            Infrastructure as Code
+
+
+ 22. 現場で評価される行動
+強い行動                                                                  弱い行動
+事実と推測を分ける                                                             勘でサーバを触る
+作業前にバックアップを取る                                                         ログを見ない
+ログと時刻を記録する                                                            作業記録を残さない
+影響範囲を先に確認する                                                           報告が遅い
+分からない時に早くエスカレーションする                                                   分かったふりをする
+
+
+Infrastructure Engineer Cheat Sheet - A4                                                                7
+<PARSED TEXT FOR PAGE: 8 / 8>
+強い行動                                       弱い行動
+再発防止まで考える                                  本番で直接試す
+手順書を改善する                                   同じミスを繰り返す
+
+
+ 23. 自宅検証メニュー
+  ・Ubuntu VMを立てる
+  ・Nginxを入れる
+  ・curlで確認する
+  ・systemctlで停止・起動する
+  ・ログを見る
+  ・ポートを閉じて障害を再現する
+  ・DNS確認する
+  ・SSH接続する
+  ・Shellで監視スクリプトを書く
+  ・TerraformでAWS上に同じ構成を作る
+ GitHubに置くもの
+  ・Linux障害切り分けメモ
+  ・ping/dig/curl/ncを使ったNW確認メモ
+  ・AWS VPC + EC2 + ALB + RDS 構成図
+  ・TerraformでVPC/EC2/SecurityGroup作成
+  ・CloudWatchアラーム設定メモ
+  ・Nginx構築手順書
+  ・障害対応テンプレート
+
+ 24. ゴルゴ式・運用判断
+ ログがないものは事実ではない。変更履歴がない障害は切り分け不能に近い。復旧手順がない変更は作業ではなく賭け。監視がないシステ
+ ムは見張りのいない倉庫。バックアップ未検証はバックアップではない。本番で勉強するな、検証環境で壊して覚える。
+ 結論: まずLinux、ネットワーク、ログ確認、障害報告、AWS VPC/EC2/SG/ALB、手順書を固める。SAA単体より、SAA + 自宅検証 +
+ GitHub + 障害対応テンプレの組み合わせが実務投入に強い。
+
+
+
+
+Infrastructure Engineer Cheat Sheet - A4                                        8
