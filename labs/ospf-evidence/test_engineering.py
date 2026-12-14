@@ -142,5 +142,30 @@ class EngineeringTests(unittest.TestCase):
         self.assertEqual(completed.returncode, 0, completed.stderr.decode('utf-8', errors='replace'))
         self.assertIn('未実施の作業フォルダー', completed.stdout.decode('utf-8'))
 
+    def test_duplicate_neighbor_tables_rejected(self):
+        spec = self.spec('final.neighbors-R1')
+        sample = test_lab.synthetic_output(spec)
+        self.assertEqual(validate_output(spec, sample + '\n' + sample)['status'], 'REVIEW_REQUIRED')
+
+    def test_multiple_timer_results_and_invalid_dead_rejected(self):
+        spec = self.spec('fault.timers-R2')
+        sample = test_lab.synthetic_output(spec)
+        self.assertEqual(validate_output(spec, sample + '\n' + sample)['status'], 'REVIEW_REQUIRED')
+        self.assertEqual(validate_output(spec, sample.replace('Dead 40', 'Dead 10'))['status'], 'FAIL')
+
+    def test_all_route_continuations_checked(self):
+        spec = self.spec('failover.route-R1')
+        sample = test_lab.synthetic_output(spec)
+        sample += '    [110/3] via 10.0.0.10, 00:01:01, Gi0/2\n'
+        sample += '    [110/3] via 10.0.0.2, 00:01:01, Gi0/1\n'
+        self.assertEqual(validate_output(spec, sample)['status'], 'FAIL')
+
+    def test_trace_extra_hop_and_duplicate_trace_rejected(self):
+        spec = self.spec('failover.trace-HQ-A')
+        sample = test_lab.synthetic_output(spec)
+        extra = sample.replace('4 1 ms 192.168.20.10', '4 1 ms 10.0.0.99\n5 1 ms 192.168.20.10')
+        self.assertEqual(validate_output(spec, extra)['status'], 'FAIL')
+        self.assertEqual(validate_output(spec, sample + '\n' + sample)['status'], 'REVIEW_REQUIRED')
+
 if __name__ == '__main__':
     unittest.main()
