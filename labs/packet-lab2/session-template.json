@@ -1,0 +1,86 @@
+{
+  "lab": 2,
+  "packet_tracer_version": "",
+  "device_models": "",
+  "operator": "",
+  "started_at": "",
+  "files": {
+    "isolated_pkt": "",
+    "same_vlan_pkt": "",
+    "restored_pkt": ""
+  },
+  "results": [
+    {
+      "id": "N01",
+      "status": "NOT_RUN",
+      "actual": "",
+      "evidence": ""
+    },
+    {
+      "id": "N02",
+      "status": "NOT_RUN",
+      "actual": "",
+      "evidence": ""
+    },
+    {
+      "id": "N03",
+      "status": "NOT_RUN",
+      "actual": "",
+      "evidence": ""
+    },
+    {
+      "id": "N04",
+      "status": "NOT_RUN",
+      "actual": "",
+      "evidence": ""
+    },
+    {
+      "id": "N05",
+      "status": "NOT_RUN",
+      "actual": "",
+      "evidence": ""
+    },
+    {
+      "id": "N06",
+      "status": "NOT_RUN",
+      "actual": "",
+      "evidence": ""
+    },
+    {
+      "id": "C01",
+      "status": "NOT_RUN",
+      "actual": "",
+      "evidence": ""
+    },
+    {
+      "id": "C02",
+      "status": "NOT_RUN",
+      "actual": "",
+      "evidence": ""
+    },
+    {
+      "id": "C03",
+      "status": "NOT_RUN",
+      "actual": "",
+      "evidence": ""
+    },
+    {
+      "id": "R01",
+      "status": "NOT_RUN",
+      "actual": "",
+      "evidence": ""
+    },
+    {
+      "id": "R02",
+      "status": "NOT_RUN",
+      "actual": "",
+      "evidence": ""
+    },
+    {
+      "id": "R03",
+      "status": "NOT_RUN",
+      "actual": "",
+      "evidence": ""
+    }
+  ]
+}
