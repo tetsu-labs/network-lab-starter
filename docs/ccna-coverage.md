@@ -30,10 +30,10 @@
 |2.9|15,23|部分: QoS/詳細GUI|
 |3.1|13,14,18|演習あり|
 |3.2|13,18|部分: metricを含む経路選択|
-|3.3|13,18|部分: IPv6 static、host route|
+|3.3|13,18, SUP-3.3（補完）|IPv6静的・default・host・floating手順追加済み、実測未検証|
 |3.4|14,27|部分: P2P network type、DR/BDR|
 |3.5|20,29|参照・演習あり|
-|4.1|7|部分: static NAT、dynamic pool|
+|4.1|7, SUP-4.1（補完）|static NAT・dynamic pool手順追加済み、実測未検証|
 |4.2|16|部分: client/server両モード|
 |4.3|0,12|演習あり|
 |4.4|16|参照あり|
