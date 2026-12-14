@@ -71,3 +71,26 @@ for(const a of [0.1,0.5,0.9])for(const b of [0.1,0.9]){
 }
 assert.equal(permutations.size,6);
 console.log('PASS: unbiased incident order, all three-item permutations, no input mutation');
+
+import {readFileSync as readVariantFixture} from 'node:fs';
+import {vlanVariants,selectVlanVariant,variantFor,variantCauseMatches,vlanVariantObservation} from './dist/incident-variants.js';
+const baseVlan=JSON.parse(readVariantFixture(new URL('./dist/scenarios.json',import.meta.url),'utf8')).find(x=>x.id==='INC-04');
+assert.equal(variantFor(baseVlan,undefined),baseVlan);
+assert.equal(variantFor(baseVlan,'invalid'),baseVlan);
+assert.equal(selectVlanVariant(()=>0),vlanVariants[0].id);
+assert.equal(selectVlanVariant(()=>0.999),vlanVariants[2].id);
+assert.throws(()=>selectVlanVariant(()=>1),RangeError);
+for(const v of vlanVariants){
+ const l=variantFor(baseVlan,v.id);
+ assert.equal(l.id,baseVlan.id);assert.equal(l.tests.length,baseVlan.tests.length);
+ assert(l.symptom.includes('192.168.'+v.lan+'.1'));
+ assert(l.fix.includes('FastEthernet0/'+v.port+'\nswitchport access vlan '+v.good));
+ assert(l.inject.includes('vlan '+v.bad));assert.equal(l.rollback,l.fix);
+ assert(variantCauseMatches(l,l.cause));assert(!variantCauseMatches(l,baseVlan.cause));
+ assert(vlanVariantObservation(l,'show interfaces status',false).includes('connected '+v.bad));
+ assert(vlanVariantObservation(l,'show interfaces status',true).includes('connected '+v.good));
+ assert.equal(variantFor(baseVlan,JSON.parse(JSON.stringify({variantId:v.id})).variantId).fix,l.fix);
+ assert(vlanVariantObservation(l,'show ip route',false).includes('未モデル化'));
+}
+assert.equal(baseVlan.fix,'interface FastEthernet0/1\nswitchport access vlan 10');
+console.log('PASS: versioned VLAN variants and legacy compatibility');
