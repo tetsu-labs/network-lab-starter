@@ -43,6 +43,12 @@ def validate_output(spec, text):
         recognizable = re.search(r'Neighbor ID|\d+\.\d+\.\d+\.\d+\s+\d+\s+(?:FULL|2WAY|INIT|EXSTART|EXCHANGE|LOADING|DOWN)', text, re.I)
         if not recognizable:
             return result('REVIEW_REQUIRED', 'OSPF隣接表の形式を認識できません。')
+        # Repeated tables can hide a later loss of adjacency.
+        if len(re.findall(r'(?im)^\s*Neighbor ID\b', text)) > 1:
+            return result('REVIEW_REQUIRED', '隣接表は1回分だけ保存してください。')
+        rows = re.findall(r'(?m)^\s*(\d+\.\d+\.\d+\.\d+)\s+\d+\s+(?:FULL|2WAY|INIT|EXSTART|EXCHANGE|LOADING|DOWN)\b', text)
+        if len(rows) != len(set(rows)):
+            return result('REVIEW_REQUIRED', '隣接IDが重複しています。単一測定を確認してください。')
         actual = neighbors(text)
         return result('PASS' if actual == expected else 'FAIL', f'FULL隣接: {actual}; 期待: {expected}')
     if 'ping-HQ-A' in name:
@@ -56,16 +62,30 @@ def validate_output(spec, text):
         ok = sent >= 4 and sent == received
         return result('PASS' if ok else 'FAIL', f'送信{sent}・受信{received}。ARP解決後の全応答が必要。')
     if 'timers-' in name:
-        m = re.search(r'Timer intervals configured,\s*Hello\s+(\d+)\s*,\s*Dead\s+(\d+)', text, re.I)
+        matches = list(re.finditer(r'Timer intervals configured,\s*Hello\s+(\d+)\s*,\s*Dead\s+(\d+)', text, re.I))
+        if len(matches) != 1:
+            return result('REVIEW_REQUIRED', 'タイマー出力は1回分だけ保存してください。')
+        m = matches[0]
         interface = re.search(r'(?:GigabitEthernet|Gi|G)0/2\b', text, re.I)
         address = '10.0.0.5/30' if spec['device'] == 'R2' else '10.0.0.6/30'
         if not m or not interface or address not in text:
             return result('REVIEW_REQUIRED', 'Gi0/2のIP・Hello・Deadを含む両端の出力を保存してください。')
         expected = 20 if spec['device'] == 'R2' else 10
-        return result('PASS' if int(m[1]) == expected and int(m[2]) > 0 else 'FAIL',
+        return result('PASS' if int(m[1]) == expected and int(m[2]) > int(m[1]) else 'FAIL',
                       f'Hello={m[1]}・Dead={m[2]} / 障害時の期待Hello={expected}')
     if 'route-R1' in name:
-        routes = re.findall(r'^\s*O(?:\s+(?:IA|E1|E2|N1|N2))?\s+192\.168\.20\.0/24[^\n]*(?:\n\s+\[.*)?', text, re.M)
+        lines = text.splitlines()
+        routes = []
+        for i, line in enumerate(lines):
+            if re.match(r'^\s*O(?:\s+(?:IA|E1|E2|N1|N2))?\s+192\.168\.20\.0/24\b', line):
+                block = [line]
+                for continuation in lines[i+1:]:
+                    if not re.match(r'^\s+(?:\[|via\b)', continuation):
+                        break
+                    block.append(continuation)
+                routes.append('\n'.join(block))
+        if len(routes) > 1:
+            return result('REVIEW_REQUIRED', '対象経路の表が複数あります。単一測定を保存してください。')
         if not routes:
             if '192.168.20.0/24' in text or 'Gateway of last resort' in text:
                 return result('FAIL', '対象LANのOSPF経路がありません。')
@@ -77,17 +97,22 @@ def validate_output(spec, text):
         # Read only numbered hop rows, excluding the command and destination
         # header. This catches a traceroute that stops before the destination.
         ips = []
+        hop_numbers = []
         for line in text.splitlines():
-            if re.match(r'^\s*\d+\s+', line):
-                ips.extend(re.findall(r'\b\d+\.\d+\.\d+\.\d+\b', line))
+            row = re.match(r'^\s*(\d+)\s+', line)
+            if row:
+                hop_numbers.append(int(row[1]))
+                addresses = re.findall(r'\b\d+\.\d+\.\d+\.\d+\b', line)
+                if len(set(addresses)) != 1:
+                    return result('FAIL', '応答欠落または複数経路を含むhopがあります。')
+                ips.append(addresses[0])
+        if len(hop_numbers) != len(set(hop_numbers)):
+            return result('REVIEW_REQUIRED', '複数のtracert測定が混在しています。')
         if not ips:
             return result('REVIEW_REQUIRED', 'PC-HQのtracert hop行を認識できません。')
         sequence = ['192.168.10.1', '10.0.0.10', '10.0.0.5', '192.168.20.10']
-        j = 0
-        for ip in ips:
-            if j < len(sequence) and ip == sequence[j]:
-                j += 1
-        return result('PASS' if j == len(sequence) else 'FAIL', f'HQ起点R1→R3→R2→PC-Aの順序: {j}/{len(sequence)}')
+        ok = ips == sequence and hop_numbers == list(range(1, len(sequence)+1))
+        return result('PASS' if ok else 'FAIL', f'HQ起点のhop: {ips}; 期待: {sequence}')
     if 'acl-B-HQ' in name:
         # A nonzero counter alone could be from an older ping. Require before
         # and after blocks and a denied ping between them.
