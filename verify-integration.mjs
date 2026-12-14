@@ -25,3 +25,19 @@ for(const command of ['no cdp enable','cdp enable','no lldp transmit','lldp tran
 assert(discoveryHtml().includes('採点対象外'));
 assert.equal(labs.length,13);assert.equal(practiceOriginals.length,34);
 console.log('PASS: discovery supplement reference; original plan unchanged');
+
+import {ipv6StaticLab,ipv6StaticHtml} from './dist/practice-supplement.js';
+assert.equal(ipv6StaticLab.id,'SUP-3.3');
+assert.equal(ipv6StaticLab.sections.length,9);
+for(const command of ['ipv6 unicast-routing','ipv6 route ::/0','2001:db8:20::10/128','2001:db8:13::2 200','2001:db8:13::1 200','no ipv6 route','no shutdown','show ipv6 route'])assert(ipv6StaticHtml().includes(command));
+assert(ipv6StaticHtml().includes('採点対象外'));
+assert.equal(labs.length,13);assert.equal(practiceOriginals.length,34);
+console.log('PASS: IPv6 static route supplement; original plan unchanged');
+
+import {natLab,natHtml} from './dist/practice-supplement.js';
+assert.equal(natLab.id,'SUP-4.1');
+assert.equal(natLab.sections.length,8);
+for(const command of ['ip nat inside source static 192.168.10.10 198.51.100.10','ip nat pool LABPOOL 198.51.100.20 198.51.100.21','ip nat inside source list 10 pool LABPOOL','no ip nat outside','clear ip nat translation *','no ip nat inside source list 10 pool LABPOOL'])assert(natHtml().includes(command));
+assert(natHtml().includes('採点対象外'));
+assert.equal(labs.length,13);assert.equal(practiceOriginals.length,34);
+console.log('PASS: NAT supplement reference; original plan unchanged');
