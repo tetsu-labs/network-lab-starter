@@ -1,6 +1,7 @@
 """Read-only local diagnostics; no shell, no configuration changes."""
 import argparse
 import json
+import os
 import platform
 import socket
 import shutil
@@ -12,14 +13,15 @@ from host_inventory import collect, environment
 from peer_diagnostics import peer_check, listeners
 from network_checks import gateway_checks, local_port
 from diagnosis_rules import validate_host, resolve_host, dns_check, bind_conflict
+from docker_diagnostics import diagnose_docker
 
 ROOT = Path(__file__).resolve().parents[2]
 
-def command(args):
+def command(args, *, env=None):
     if not shutil.which(args[0]):
         return {"status":"UNKNOWN","detail":"command unavailable"}
     try:
-        p = subprocess.run(args, capture_output=True, text=True, errors="replace", timeout=8)
+        p = subprocess.run(args, capture_output=True, text=True, errors="replace", timeout=8, env=env)
         output = p.stdout+p.stderr
         truncated = len(output)>16000
         return {"status":"OK" if p.returncode == 0 and not truncated else "UNKNOWN",
@@ -86,6 +88,7 @@ def main():
     own=sub.add_parser("listeners"); own.add_argument("port",type=int)
     dns=sub.add_parser("dns-check"); dns.add_argument("host"); dns.add_argument("--expected",action="append",default=[])
     conflict=sub.add_parser("port-conflict"); conflict.add_argument("port",type=int); conflict.add_argument("--address",default="0.0.0.0")
+    dock=sub.add_parser("docker"); dock.add_argument("--limit",type=int,default=10)
     a=p.parse_args()
     if a.mode=="diagnose":
         if not 1<=a.port<=65535: p.error("invalid port")
@@ -109,6 +112,11 @@ def main():
         except ValueError as exc: p.error(str(exc))
     elif a.mode=="port-conflict":
         try: result=bind_conflict(a.address,a.port,listeners(a.port,environment(),command))
+        except ValueError as exc: p.error(str(exc))
+    elif a.mode=="docker":
+        try:
+            docker_env={k:v for k,v in os.environ.items() if not k.upper().startswith("DOCKER_")}
+            result=diagnose_docker(environment(),lambda args: command(args,env=docker_env),a.limit)
         except ValueError as exc: p.error(str(exc))
     else: result=labs()
     # Preserve Unicode in redirected output as well as on Windows consoles.

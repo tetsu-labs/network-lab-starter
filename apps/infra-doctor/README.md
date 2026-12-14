@@ -9,7 +9,7 @@ python apps/infra-doctor/doctor.py labs
 python -m unittest discover -s apps/infra-doctor -v
 ```
 
-Only diagnose authorized targets. Output may include private addresses and log content; review before sharing. No configuration changes. DNS timeout follows OS resolver settings; TCP timeout applies per address. NETLAB scenarios are read-only and simulated. Python_Project triage module copied verbatim from blob 8104d2a203a6bab9402b57e18093b4f5daac0880; no SQLite migration. FileBridge source not located: local network checks are new code, not reused FileBridge. Windows/WSL live tests, GUI, Docker/AWS/Cisco live adapters remain pending. Baseline CI passed on Windows and Ubuntu (Python 3.10/3.12). Inventory tests added; live WSL validation pending.
+Only diagnose authorized targets. Output may include private addresses and log content; review before sharing. No configuration changes. DNS timeout follows OS resolver settings; TCP timeout applies per address. NETLAB scenarios are read-only and simulated. Python_Project triage module copied verbatim from blob 8104d2a203a6bab9402b57e18093b4f5daac0880; no SQLite migration. FileBridge source not located: local network checks are new code, not reused FileBridge. Windows/WSL live tests, GUI, AWS/Cisco live adapters and Docker live verification remain pending. Baseline CI passed on Windows and Ubuntu (Python 3.10/3.12). Inventory tests added; live WSL validation pending.
 
 ## Host inventory
 
@@ -32,3 +32,7 @@ Run `python apps/infra-doctor/doctor.py peer <peer-IP> --port 443` separately on
 `python apps/infra-doctor/doctor.py dns-check example.com` checks configured resolvers and OS name resolution. Repeat `--expected IP` to provide acceptable alternative addresses. A mismatch is a warning, not proof of misconfiguration; hosts files, caching, split DNS and rotating addresses are possible. DNS resolver timeouts follow OS settings.
 
 `python apps/infra-doctor/doctor.py port-conflict 8080 --address 127.0.0.1` checks listener overlap, including wildcards and potential IPv6 dual-stack overlap. OK means no overlap observed, not proof of bind availability. It does not bind or terminate sockets. Truncated command output is UNKNOWN.
+
+## Docker diagnostics (initial)
+
+`python apps/infra-doctor/doctor.py docker --limit 10` checks daemon access, container state, exit codes, OOM, health, restart count and configured port mappings. Local default Unix socket or Windows named pipe only; Docker environment overrides removed. Rootless/custom sockets and remote contexts are not supported. No containers are started, stopped, exec'd or modified. Only selected inspect fields are returned, never container environment variables or health log contents. Inspect limit is 1-20; inaccessible or incomplete data is UNKNOWN. An exited container may be intentional; no healthcheck means health is unverified. Review names and IPs before sharing. Linux Fault Lab's destructive training operations are not imported into this runtime.
