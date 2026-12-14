@@ -17,3 +17,11 @@ assert(p.complete(a));p.mergeBackup({drafts:{1:a},attempts:[a]});assert.equal(ho
 const bad=structuredClone(a);bad.id='bad';bad.tests[0].result='未対応';assert(!p.complete(bad));const pending=structuredClone(a);pending.unresolved='未解決';assert(!p.complete(pending));const before=JSON.stringify(host);assert.throws(()=>p.mergeBackup({drafts:{wrong:a},attempts:[{...a,id:'another'}]}));assert.equal(JSON.stringify(host),before);
 const restored=JSON.parse(JSON.stringify(host));const p2=createPractice(restored,()=>{},()=>{});assert.equal(p2.getState().attempts.length,1);assert.equal(p2.getState().drafts[1].initial,a.initial);
 console.log('PASS: 34/13 mapping; migration deduplication; native records; portfolio/draft preservation; completion; atomic invalid import; full-backup round trip');
+
+import {discoveryLab,discoveryHtml} from './dist/practice-supplement.js';
+assert.equal(discoveryLab.id,'SUP-2.3');
+assert.equal(discoveryLab.sections.length,8);
+for(const command of ['no cdp enable','cdp enable','no lldp transmit','lldp transmit','show lldp neighbors','show cdp neighbors'])assert(discoveryHtml().includes(command));
+assert(discoveryHtml().includes('採点対象外'));
+assert.equal(labs.length,13);assert.equal(practiceOriginals.length,34);
+console.log('PASS: discovery supplement reference; original plan unchanged');
