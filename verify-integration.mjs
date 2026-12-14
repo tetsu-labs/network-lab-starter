@@ -117,3 +117,18 @@ for(const [id,rows] of [['INC-05',trunkVariants],['INC-07',relayVariants]]){
  }
 }
 console.log('PASS: versioned Trunk and DHCP Relay variants, policy compatibility, CLI/help consistency');
+
+import {ospfVariants} from './dist/incident-variants.js';
+assert.equal(selectIncidentVariant('INC-01',2,()=>0),undefined);
+assert.equal(selectIncidentVariant('INC-01',3,()=>0),ospfVariants[0].id);
+for(const v of ospfVariants){
+ const l=variantFor(variantFixtures.find(x=>x.id==='INC-01'),v.id);
+ assert(l.bad.includes('Hello '+v.hello));assert(l.good.includes('Hello 10'));
+ assert(variantCauseMatches(l,l.cause));assert(!variantCauseMatches(l,'Hello 20と10が不一致'));
+ assert.equal(vlanVariantObservation(l,'show ip ospf neighbor',false).split('\n').length,2);
+ assert.equal(vlanVariantObservation(l,'show ip ospf neighbor',true).split('\n').length,3);
+ assert(variantHelp(l).includes('show peer ospf timers'));
+ assert(vlanVariantObservation(l,'show peer ospf timers',false).includes('Hello 10'));
+ assert(variantTopology(l).includes(v.net));
+}
+console.log('PASS: OSPF versioned timer variants and observation consistency');

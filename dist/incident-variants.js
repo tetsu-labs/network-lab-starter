@@ -10,6 +10,7 @@ export function selectVlanVariant(random=Math.random){
 }
 export function variantFor(l,id){
   if(!l||!id)return l;
+  if(l.id==='INC-01')return ospfVariant(l,id);
   if(l.id==='INC-05')return trunkVariant(l,id);
   if(l.id==='INC-07')return relayVariant(l,id);
   if(l.id!=='INC-04')return l;
@@ -27,6 +28,7 @@ export function variantFor(l,id){
 }
 export function variantCauseMatches(l,reason){
   const v=l.parameters;if(!v)return true;
+  if(l.id==='INC-01')return /hello/i.test(reason)&&/不一致|mismatch/i.test(reason)&&hasNumber(reason,v.hello)&&hasNumber(reason,v.expected)&&new RegExp('(?:gi|gigabitethernet|g)0/'+v.port+'(?![0-9])','i').test(reason);
   if(l.id==='INC-05')return /trunk|トランク/i.test(reason)&&/欠落|許可|除外|missing|allowed/i.test(reason)&&hasNumber(reason,v.good)&&new RegExp('(?:gi|gigabitethernet|g)0/'+v.port+'(?![0-9])','i').test(reason);
   if(l.id==='INC-07')return /helper|relay|リレー/i.test(reason)&&reason.includes(v.server)&&new RegExp('(?:gi|gigabitethernet|g)0/'+v.port+'(?![0-9])','i').test(reason)&&/欠落|未設定|missing|なし|設定漏れ/i.test(reason);
   const number=n=>new RegExp('(?:^|[^0-9])'+n+'(?:[^0-9]|$)').test(reason);
@@ -35,6 +37,7 @@ export function variantCauseMatches(l,reason){
 // Relevant auxiliary observations only; no invented router output on a switch.
 export function vlanVariantObservation(l,cmd,fixed){
   const v=l.parameters;if(!v)return null;
+  if(l.id==='INC-01')return ospfObservation(l,cmd,fixed);
   if(l.id==='INC-05')return trunkObservation(l,cmd,fixed);
   if(l.id==='INC-07')return relayObservation(l,cmd,fixed);
   const port='Fa0/'+v.port,peer='Fa0/'+v.peer;
@@ -61,8 +64,8 @@ export const relayVariants=freezeRows([
 ]);
 export function selectIncidentVariant(id,policy,random=Math.random){
  if(id==='INC-04'&&policy>=1)return selectVlanVariant(random);
- if(policy!==2)return undefined;
- const rows=id==='INC-05'?trunkVariants:id==='INC-07'?relayVariants:null;
+ if(policy!==2&&policy!==3)return undefined;
+ const rows=id==='INC-05'?trunkVariants:id==='INC-07'?relayVariants:id==='INC-01'&&policy===3?ospfVariants:null;
  if(!rows)return undefined;
  const n=random();if(!Number.isFinite(n)||n<0||n>=1)throw new RangeError('Invalid random value');
  return rows[Math.floor(n*rows.length)].id;
@@ -115,12 +118,48 @@ function relayObservation(l,cmd,fixed){
 }
 export function variantTopology(l){
  const v=l.parameters;if(!v)return '';
+ if(l.id==='INC-01')return 'R1 — R2 — R3 — R1（三角形）。Area 0 / Transit '+v.net+'.0/30, '+v.net+'.4/30, '+v.net+'.8/30。R2の隣接を観測し、両端の設定を比較。';
  if(l.id==='INC-05')return 'PC — SW1 — SW2 — PC / VLAN'+v.good+' (192.168.'+v.lan+'.0/24), VLAN'+v.other+' (192.168.'+v.peerLan+'.0/24)。正常設計では両VLANをTrunkで許可。';
  if(l.id==='INC-07')return 'Client 192.168.'+v.lan+'.0/24 — R1 — DHCP Server '+v.server+'。Gateway 192.168.'+v.lan+'.1。対象インターフェースは観測で確認。';
  return 'PC 192.168.'+v.lan+'.0/24 — SW1 — Gateway 192.168.'+v.lan+'.1。正常設計 VLAN'+v.good+' / VLAN'+v.bad+'（192.168.'+v.other+'.0/24）。';
 }
 export function variantHelp(l){
  if(!l.parameters)return null;
+ if(l.id==='INC-01')return ['show ip interface brief','show ip ospf neighbor','show peer ospf timers','show ip ospf interface GigabitEthernet0/1','show ip ospf interface GigabitEthernet0/2','show ip route','show running-config','show logging','test connectivity','configure terminal → 設定行 → end'].join('\n');
  if(l.id==='INC-07')return ['show ip interface brief','show ip route','show running-config','show running-config interface GigabitEthernet0/0','show running-config interface GigabitEthernet0/1','show running-config interface GigabitEthernet0/2','ping '+l.parameters.server,'show logging','test connectivity','configure terminal → 設定行 → end'].join('\n');
  return ['show vlan brief','show interfaces trunk','show interfaces status','show ip interface brief','show running-config','show logging','test connectivity','configure terminal → 設定行 → end'].join('\n');
+}
+
+export const ospfVariants=freezeRows([
+ {id:'ospf-v1-a',port:2,hello:15,expected:10,net:'10.21.0'},
+ {id:'ospf-v1-b',port:1,hello:25,expected:10,net:'10.22.0'},
+ {id:'ospf-v1-c',port:2,hello:30,expected:10,net:'10.23.0'}
+]);
+function ospfVariant(l,id){
+ const v=ospfVariants.find(x=>x.id===id);if(!v)return l;
+ const iface='GigabitEthernet0/'+v.port,peer=v.port===1?'R1':'R3',ip=v.net+(v.port===1?'.2':'.5');
+ const prefix='interface '+iface+'\n';
+ const row=(hello,count)=>iface+' is up, line protocol is up\nInternet Address '+ip+'/30, Area 0\nTimer intervals configured, Hello '+hello+', Dead 40\nAdjacent neighbor count is '+count;
+ return {...l,variantId:id,parameters:v,
+ symptom:'拠点間通信は維持されていますが、R2のOSPF隣接が1件消失。冗長性を復旧してください。',
+ cmd:'show ip ospf interface '+iface,bad:row(v.hello,0),good:row(v.expected,1),
+ inject:prefix+'ip ospf hello-interval '+v.hello,fix:prefix+'ip ospf hello-interval '+v.expected,rollback:prefix+'no ip ospf hello-interval',
+ cause:'R2 Gi0/'+v.port+'のHello '+v.hello+'秒が対向'+peer+'のHello '+v.expected+'秒と不一致。',
+ tests:['R2と'+peer+'の隣接FULL','R2の隣接2件','PC-HQ → PC-Aの疎通']};
+}
+function ospfObservation(l,cmd,fixed){
+ const v=l.parameters,n=v.net;
+ if(cmd==='show ip interface brief')return 'Interface IP-Address Status Protocol\nGigabitEthernet0/0 192.168.20.1 up up\nGigabitEthernet0/1 '+n+'.2 up up\nGigabitEthernet0/2 '+n+'.5 up up';
+ if(cmd==='show ip ospf neighbor'){
+  const entries=[['1.1.1.1',n+'.1',1],['3.3.3.3',n+'.6',2]];
+  return 'Neighbor ID State Address\n'+entries.filter(x=>fixed||x[2]!==v.port).map(x=>x[0]+' FULL/- '+x[1]).join('\n');
+ }
+ if(cmd==='show ip ospf interface gigabitethernet0/'+v.port)return fixed?l.good:l.bad;
+ if(cmd==='show ip ospf interface gigabitethernet0/'+(v.port===1?2:1))return 'GigabitEthernet0/'+(v.port===1?2:1)+' is up, line protocol is up\nTimer intervals configured, Hello 10, Dead 40\nAdjacent neighbor count is 1';
+ if(cmd==='show running-config')return 'interface GigabitEthernet0/'+v.port+'\n ip ospf hello-interval '+(fixed?v.expected:v.hello);
+ if(cmd==='show ip route')return 'C 192.168.20.0/24 is directly connected, Gi0/0\nO 192.168.10.0/24 via '+n+(!fixed&&v.port===1?'.6':'.1')+'\nO 192.168.30.0/24 via '+n+(!fixed&&v.port===2?'.1':'.6')+'\n! 経路抜粋';
+ if(cmd==='show logging')return '%OSPF-5-ADJCHG: Process 1, neighbor state changed. Compare peer settings.';
+ if(cmd==='show peer ospf timers')return 'R1 transit: Hello 10, Dead 40\nR3 transit: Hello 10, Dead 40';
+ if(cmd.startsWith('show ')||cmd.startsWith('ping ')||cmd.startsWith('traceroute '))return unavailable;
+ return null;
 }

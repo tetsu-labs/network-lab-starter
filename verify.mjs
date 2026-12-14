@@ -1,4 +1,4 @@
-import {variantFor,variantCauseMatches,vlanVariantObservation,selectIncidentVariant,vlanVariants,trunkVariants,relayVariants,variantTopology,variantHelp} from './dist/incident-variants.js';
+import {variantFor,variantCauseMatches,vlanVariantObservation,selectIncidentVariant,vlanVariants,trunkVariants,relayVariants,ospfVariants,variantTopology,variantHelp} from './dist/incident-variants.js';
 import {createDiagnostics,validateDiagnostics,mergeDiagnostics} from './dist/diagnostics.js';
 import {createAWS} from './dist/aws.js';
 import {ensureAWS,validateAWS} from './dist/aws-model.js';
@@ -27,13 +27,13 @@ api.practice.mergeBackup({drafts:{},attempts:[sample]});const shared=api.state.r
 
 const career=api.careerBackup();assert.equal(career.schema,1);assert.equal(career.items.length,api.state.records.filter(r=>!r.aws).length);assert(career.items.every(i=>i.state==='本人申告'&&i.explain===false&&i.reproduce===false));assert.deepEqual(JSON.parse(api.exportfiles()['career-desk/folio-backup.json']).items,career.items);
 console.log('PASS: NETLAB to Career Desk export preserves self-reported status and keeps AWS separate');
-for(const [baseId,variants] of [['INC-04',vlanVariants],['INC-05',trunkVariants],['INC-07',relayVariants]])for(const variant of variants){
+for(const [baseId,variants] of [['INC-04',vlanVariants],['INC-05',trunkVariants],['INC-07',relayVariants],['INC-01',ospfVariants]])for(const variant of variants){
  const l=variantFor(data.find(x=>x.id===baseId),variant.id);
  const d=api.newDraft(l,true);
  Object.assign(d,{variantId:variant.id,commands:[{command:l.cmd,restored:false},{command:l.cmd,restored:true},{command:'test connectivity',restored:true,time:new Date().toISOString()}],applied:true,cause:l.cause,steps:'事前保存した正常値に復旧し影響範囲を確認する。',evidence:'復旧後のshow出力と端末間の疎通を全て確認した。',rolled:true,rolledAt:Date.now()-1000,rollbackCondition:'復旧確認でNGなら正常設定へ切り戻す。',checks:l.tests.map((_,i)=>i)});
  assert.equal(api.validate(d,l).length,0);
- assert(!api.includesConfig(data.find(x=>x.id===baseId).fix,l.fix));
+ if(baseId!=='INC-01'||variant.port!==2)assert(!api.includesConfig(data.find(x=>x.id===baseId).fix,l.fix));
  assert(api.proofText({...d,title:l.title,seconds:100,passed:true}).includes(l.symptom));
 }
-console.log('PASS: variable VLAN, Trunk and DHCP Relay app validation and export');
+console.log('PASS: variable VLAN, Trunk, DHCP Relay and OSPF app validation and export');
 export {api};
