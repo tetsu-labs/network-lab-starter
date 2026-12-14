@@ -7,6 +7,12 @@ on:
       - 'dist/scenarios.json'
       - '.github/workflows/infra-doctor-ci.yml'
   workflow_dispatch:
+  pull_request:
+    branches: [infra-doctor-v01]
+    paths:
+      - 'apps/infra-doctor/**'
+      - 'dist/scenarios.json'
+      - '.github/workflows/infra-doctor-ci.yml'
 permissions:
   contents: read
 jobs:

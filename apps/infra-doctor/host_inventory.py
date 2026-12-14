@@ -25,14 +25,21 @@ def _ips(values):
     return result
 
 def parse_resolv(text):
-    return _ips([parts[1] for line in text.splitlines()
-                 if (parts := line.split()) and parts[0] == "nameserver" and len(parts) > 1])
+    return _ips(_resolv_entries(text))
+
+def _resolv_entries(text):
+    entries = []
+    for line in text.splitlines():
+        parts = line.split("#", 1)[0].split(";", 1)[0].split()
+        if parts and parts[0] == "nameserver":
+            entries.append(parts[1] if len(parts) == 2 else None)
+    return entries
 
 def _json_rows(probe):
     if probe.get("status") != "OK":
         return None
     try:
-        rows = json.loads(probe["detail"])
+        rows = json.loads(probe.get("stdout", probe.get("detail", "")))
         if isinstance(rows, dict):
             rows = [rows]
         if isinstance(rows, list) and all(isinstance(r, dict) for r in rows):
@@ -46,24 +53,40 @@ def _evidence(values, available, source):
             "values": values, "source": source,
             "note": "Configuration only; reachability unverified."}
 
-def collect(command, kind=None, resolv_path=Path("/etc/resolv.conf")):
-    kind = environment() if kind is None else kind
+def dns_entries(command, kind, resolv_path=Path("/etc/resolv.conf")):
     if kind == "windows":
         prefix = ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command"]
-        dns = _json_rows(command(prefix + ["$ErrorActionPreference='Stop'; Get-DnsClientServerAddress | Select-Object InterfaceIndex,ServerAddresses | ConvertTo-Json -Compress -Depth 4"]))
+        dns = _json_rows(command(prefix + ["$ErrorActionPreference='Stop'; ConvertTo-Json -InputObject @(Get-DnsClientServerAddress | Select-Object InterfaceIndex,ServerAddresses) -Compress -Depth 4"]))
+        if dns is None:
+            return None, "Get-DnsClientServerAddress"
+        entries = []
+        for row in dns:
+            addresses = row.get("ServerAddresses")
+            if "ServerAddresses" not in row or (addresses is not None and not isinstance(addresses, list)):
+                return None, "Get-DnsClientServerAddress"
+            entries.extend((value, row.get("InterfaceIndex")) for value in (addresses or []))
+        return entries, "Get-DnsClientServerAddress"
+    if kind in ("linux", "wsl"):
+        try:
+            return [(value, None) for value in _resolv_entries(resolv_path.read_text(
+                encoding="utf-8", errors="replace"))], "/etc/resolv.conf"
+        except OSError:
+            return None, "/etc/resolv.conf"
+    return None, "unsupported"
+
+def collect(command, kind=None, resolv_path=Path("/etc/resolv.conf")):
+    kind = environment() if kind is None else kind
+    entries, source = dns_entries(command, kind, resolv_path)
+    dns = _evidence(_ips(value for value, _ in (entries or [])), entries is not None, source)
+    if kind == "windows":
+        prefix = ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command"]
         routes = _json_rows(command(prefix + ["$ErrorActionPreference='Stop'; Get-NetRoute | Where-Object {$_.DestinationPrefix -in @('0.0.0.0/0','::/0')} | Select-Object DestinationPrefix,NextHop,InterfaceIndex,RouteMetric | ConvertTo-Json -Compress"]))
-        servers = _ips([v for row in (dns or []) for v in (row.get("ServerAddresses") or [])])
         defaults = [{"destination": r.get("DestinationPrefix"), "gateway": r.get("NextHop"),
                      "interface": r.get("InterfaceIndex"), "metric": r.get("RouteMetric")}
                     for r in (routes or []) if r.get("DestinationPrefix") in ("0.0.0.0/0", "::/0")]
-        return {"environment": kind, "dns_servers": _evidence(servers, dns is not None, "Get-DnsClientServerAddress"),
+        return {"environment": kind, "dns_servers": dns,
                 "default_routes": _evidence(defaults, routes is not None, "Get-NetRoute")}
     if kind in ("linux", "wsl"):
-        try:
-            servers = parse_resolv(resolv_path.read_text(encoding="utf-8", errors="replace"))
-            dns_ok = True
-        except OSError:
-            servers, dns_ok = [], False
         defaults = []
         available = False
         for family in ("-4", "-6"):
@@ -73,7 +96,7 @@ def collect(command, kind=None, resolv_path=Path("/etc/resolv.conf")):
                 defaults.extend({"destination": "0.0.0.0/0" if family == "-4" else "::/0",
                                  "gateway": r.get("gateway"), "interface": r.get("dev"),
                                  "metric": r.get("metric")} for r in rows if r.get("dst") == "default")
-        return {"environment": kind, "dns_servers": _evidence(servers, dns_ok, "/etc/resolv.conf"),
+        return {"environment": kind, "dns_servers": dns,
                 "default_routes": _evidence(defaults, available, "ip -j route")}
-    return {"environment": kind, "dns_servers": _evidence([], False, "unsupported"),
+    return {"environment": kind, "dns_servers": dns,
             "default_routes": _evidence([], False, "unsupported")}

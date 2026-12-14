@@ -30,7 +30,7 @@ def listeners(port, kind, command):
         probe = command(["powershell.exe","-NoProfile","-NonInteractive","-Command",script])
         if probe.get("status") == "OK":
             try:
-                data = json.loads(probe.get("detail","").strip() or "[]")
+                data = json.loads(probe.get("stdout", probe.get("detail", "")).strip() or "[]")
                 if isinstance(data,dict):
                     data = [data]
                 if not isinstance(data,list) or any(not isinstance(r,dict) or r.get("LocalPort") != port for r in data):
@@ -45,7 +45,7 @@ def listeners(port, kind, command):
         probe = command(["ss","-H","-ltnp","sport","=",":"+str(port)])
         if probe.get("status") != "OK":
             return {"port":port,"status":"UNKNOWN","listeners":[],"detail":"ss unavailable or failed"}
-        for line in probe.get("detail","").splitlines():
+        for line in probe.get("stdout", probe.get("detail", "")).splitlines():
             if not line.strip():
                 continue
             fields = line.split(None,5)
@@ -60,3 +60,36 @@ def listeners(port, kind, command):
         return {"port":port,"status":"UNKNOWN","listeners":[],"detail":"Unsupported environment"}
     return {"port":port,"status":"OK","listeners":rows,"in_use":bool(rows),
             "note":"TCP listening sockets only, current namespace; owner may require privileges. Empty does not guarantee bind availability."}
+
+
+def port_conflict(port, address, kind, command):
+    target = ipaddress.ip_address(address)
+    if target.is_multicast:
+        raise ValueError("bind address must be unicast or a wildcard")
+    evidence = listeners(port, kind, command)
+    matches = []
+    uncertain = evidence["status"] != "OK"
+    for row in evidence["listeners"]:
+        raw = row["address"]
+        if raw == "*":
+            uncertain = True
+            continue
+        try:
+            current = ipaddress.ip_address(raw.strip("[]"))
+        except (AttributeError, ValueError):
+            uncertain = True
+            continue
+        if current == target or (current.version == target.version
+                                 and (current.is_unspecified or target.is_unspecified)):
+            matches.append(row)
+        elif (current.version == 6 and current.is_unspecified
+              or target.version == 6 and target.is_unspecified
+              or getattr(current, "ipv4_mapped", None) is not None
+              or getattr(target, "ipv4_mapped", None) is not None
+              or current.version == target.version == 6
+              and current.packed == target.packed):
+            uncertain = True
+    assessment = "OVERLAP" if matches else "UNKNOWN" if uncertain else "NO_LISTENER_OVERLAP_OBSERVED"
+    return {"port": port, "address": str(target), "assessment": assessment,
+            "matching_listeners": matches, "listener_query_status": evidence["status"],
+            "note": "TCP listener snapshot. Bind availability and socket reuse are unverified."}
