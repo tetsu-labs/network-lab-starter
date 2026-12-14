@@ -35,6 +35,75 @@ Packet Tracer上で2911×3、2960×3、PC×3を配置します。対象機種の
 - [既存構成図](../../dist/original/network-lab/docs/topology.svg)、[原本の構築手順](../../dist/original/network-lab/README.md)を再利用します。
 - `session.json`の版数・担当者・開始日時・終了日時を実値で記録します。日時は `2026-11-25T10:00:00+09:00` のようにタイムゾーンを含めます。
 
+## 初回構築：画面操作から正常性確認まで
+
+対象は自分のPacket Tracer内の演習機器のみ。以下は既存Configと構成表から作成した操作手順であり、実機・Packet Tracerでの実行確認は未実施です。
+
+### 1. 作業環境を準備
+
+- Windows PowerShellでリポジトリ直下へ移動し、`python --version` で3.10以上を確認してから上記initを実行。
+- Packet Tracerで新規ファイルを開き、Logicalワークスペースにルーター3台、スイッチ3台、PC3台を配置。既存構成図に合わせて表示名を付ける。
+- Connectionsから自動接続を選び、上の6接続（LANは各2本、計9本）を配線する。自動選択でIFが異なった場合は削除して指定IFに接続し直す。
+
+### 2. ルーター設定を投入
+
+各ルーターをクリックしてCLIタブを開く。初期設定ダイアログが出たら `no` を入力してEnter。プロンプトが `>` なら `enable` で `#` に移る。初期設定が既に存在する機器ではなく新規機器を使用する。
+
+|機器|投入するファイル（ospf-session/configs/内）|
+|---|---|
+|R1|baseline-R1-HQ.txt|
+|R2|baseline-R2-BranchA.txt|
+|R3|baseline-R3-BranchB.txt|
+
+各ファイルをテキストエディターで開き、内容を対応するCLIに貼り付ける。貼り付けに失敗する場合は1ブロックずつ入力する。Invalid input、Incomplete command、Ambiguous commandが出たら先に解決する。最後に `show ip interface brief` で各Gi0/0〜2のIPとup/upを確認する。
+
+### 3. PCのIPv4を設定
+
+各PCの Desktop → IP Configuration → Static で次を入力する。DNSは今回不要。
+
+|PC|IP Address|Subnet Mask|Default Gateway|
+|---|---|---|---|
+|PC-HQ|192.168.10.10|255.255.255.0|192.168.10.1|
+|PC-A|192.168.20.10|255.255.255.0|192.168.20.1|
+|PC-B|192.168.30.10|255.255.255.0|192.168.30.1|
+
+Desktop → Command Promptから各自のGatewayへping。ARP解決後も応答しなければ、IP・マスク・ケーブル・スイッチポートを確認する。
+
+### 4. 障害投入前のゲート
+
+Realtimeモードで収束を待つ。各ルーターの `show ip ospf neighbor` で次のFULL隣接を確認し、R1の `show ip route` でBranch A/Bへの経路を確認する。
+
+|機器|期待する隣接Router ID|
+|---|---|
+|R1|2.2.2.2、3.3.3.3|
+|R2|1.1.1.1、3.3.3.3|
+|R3|1.1.1.1、2.2.2.2|
+
+PC-HQ→PC-Aの成功とPC-B→HQのACL拒否・カウンタ増加を確認する。失敗時は障害投入を中止し、次の切り分け表を使う。全確認後、File → Save Asで正常構成を `ospf-session/baseline.pkt` に保存し、さらに別名 `ospf-session/topology.pkt` で作業する。baseline.pktは上書きしない。
+
+### 5. 初期構築で詰まった場合
+
+|症状|確認コマンド・操作|主な確認点|
+|---|---|---|
+|IFがadministratively down|show ip interface brief|対象IFのno shutdown|
+|IFがdown/down|show interfaces|接続先、ケーブル、ポート|
+|隣接なし|show ip ospf interface GigabitEthernet0/1 または0/2|Area、Hello/Dead、passive-interface、対向IP|
+|隣接あり・経路なし|show ip route / show ip protocols|network文、広告対象LAN|
+|経路あり・PC疎通なし|PCのipconfig / ping、show access-lists|マスク、Gateway、ACL方向|
+|PC-B→HQだけ拒否|show access-lists BRANCHB-IN|今回の意図された仕様。正常な拒否かをカウンタ差分で確認|
+
+### 6. 証跡を保存して演習へ進む
+
+各試験のCLI出力をUTF-8のテキストにコピーする。複数回の隣接表・タイマー・ping・tracertを1ファイルに混在させない。必要なコマンドと保存先は生成済みCHECKLIST.mdを参照する。ACLだけは下記のBEFORE/AFTER形式を使う。
+
+例えばR1の正常時隣接表を実際に採取した後、リポジトリ直下で次のように記録する（ファイル名・根拠は実測に合わせる）。
+
+```powershell
+python labs/ospf-evidence/lab.py record ospf-session baseline.neighbors-R1 --input R1-neighbors.txt --status PASS --note "実際に観測した隣接IDを記入"
+```
+
+未実施はNOT_RUN、失敗はFAILとする。PASSが拒否された場合は出力を確認し、合格になるようログを編集しない。正常構成が完成したら次の実施順に進む。作業後は最終正常性を確認してtopology.pktを保存する。
+
 ## 実施順
 
 各段階で、下記に対応するCLI出力を `evidence/<段階>/<項目名>.txt` にUTF-8で保存し、`session.json`の対応項目の `status` と `note` を更新します。例示出力やNETLABの模擬ログを実測欄へ貼り付けないでください。対象機器名、コマンド、出力、実行日時を残します。
