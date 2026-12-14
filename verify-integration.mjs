@@ -41,3 +41,11 @@ for(const command of ['ip nat inside source static 192.168.10.10 198.51.100.10',
 assert(natHtml().includes('採点対象外'));
 assert.equal(labs.length,13);assert.equal(practiceOriginals.length,34);
 console.log('PASS: NAT supplement reference; original plan unchanged');
+
+import {voiceVlanLab,voiceVlanHtml,l3ChannelLab,l3ChannelHtml} from './dist/practice-supplement.js';
+assert.equal(voiceVlanLab.id,'SUP-2.1');assert.equal(l3ChannelLab.id,'SUP-2.4');
+for(const s of ['switchport access vlan 10','switchport voice vlan 20','no switchport voice vlan','show interfaces fa0/1 switchport'])assert(voiceVlanHtml().includes(s));
+for(const s of ['no switchport','channel-group 1 mode active','interface port-channel 1','10.0.12.1','10.0.12.2','show etherchannel summary','no shutdown'])assert(l3ChannelHtml().includes(s));
+for(const html of [voiceVlanHtml(),l3ChannelHtml()])assert(html.includes('採点対象外'));
+assert.equal(labs.length,13);assert.equal(practiceOriginals.length,34);
+console.log('PASS: voice VLAN and L3 EtherChannel supplemental references');
