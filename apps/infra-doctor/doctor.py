@@ -4,8 +4,6 @@ import json
 import os
 import platform
 import socket
-import shutil
-import subprocess
 import sys
 from pathlib import Path
 from incident_triage import build_report
@@ -19,20 +17,9 @@ from docker_evidence import add_evidence
 from docker_correlation import topology, runbook
 from filesystem_checks import filesystem
 from docker_peer import container_peer
+from bounded_command import command
 
 ROOT = Path(__file__).resolve().parents[2]
-
-def command(args, *, env=None):
-    if not shutil.which(args[0]):
-        return {"status":"UNKNOWN","detail":"command unavailable"}
-    try:
-        p = subprocess.run(args, capture_output=True, text=True, errors="replace", timeout=8, env=env)
-        output = p.stdout+p.stderr
-        truncated = len(output)>16000
-        return {"status":"OK" if p.returncode == 0 and not truncated else "UNKNOWN",
-                "returncode":p.returncode,"detail":output[:16000],"truncated":truncated}
-    except (OSError, subprocess.TimeoutExpired) as e:
-        return {"status":"UNKNOWN","detail":str(e)}
 
 def diagnose(host, port):
     validate_host(host)

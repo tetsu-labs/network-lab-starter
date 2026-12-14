@@ -43,7 +43,7 @@ Run `python apps/infra-doctor/doctor.py peer <peer-IP> --port 443` separately on
 
 ### Optional Docker log and storage evidence
 
-`python apps/infra-doctor/doctor.py docker --log-summary --storage --limit 3 --tail 100` adds a summary of at most 200 recent log lines per inspected container (last 15 minutes) and writable/root filesystem layer sizes plus mount type/access counts. Logs are read only with explicit opt-in, and only fixed finding codes, counts and guidance are emitted; raw lines and mount paths are excluded. Raw output is temporarily processed in memory by the existing command runner, which captures before truncation; tail limits lines, not bytes. Failed or truncated samples are UNKNOWN. Layer size is not free space or volume usage. Size inspection can be expensive; use a small limit and avoid peak production load. No containers or volumes are modified. Docker live verification and in-container connectivity remain pending.
+`python apps/infra-doctor/doctor.py docker --log-summary --storage --limit 3 --tail 100` adds a summary of at most 200 recent log lines per inspected container (last 15 minutes) and writable/root filesystem layer sizes plus mount type/access counts. Logs are read only with explicit opt-in, and only fixed finding codes, counts and guidance are emitted; raw lines and mount paths are excluded. Raw output is temporarily processed in memory by the bounded command runner; retained combined output is capped at 16000 bytes and overflow stops the direct subprocess. Tail limits lines, not bytes. Failed or truncated samples are UNKNOWN. Layer size is not free space or volume usage. Size inspection can be expensive; use a small limit and avoid peak production load. No containers or volumes are modified. Docker live verification and in-container connectivity remain pending.
 
 ### Docker topology and investigation runbook
 
@@ -58,3 +58,7 @@ Run `python apps/infra-doctor/doctor.py peer <peer-IP> --port 443` separately on
 ### Live Docker CI smoke test
 
 The InfraDoctor CI workflow has a separate Ubuntu job running `docker_live_smoke.py`. It is restricted to explicitly enabled disposable GitHub Actions Linux runners, not ordinary unit tests or a production daemon. It pulls the official Python 3.12 slim image by tag (not digest-pinned), creates three non-root containers on a unique internal network without published ports or host mounts, checks real inspect/stats/storage/log summaries/topology/runbook, then verifies successful and refused TCP connections through the container resolver. Only exact created object IDs are removed in cleanup. A job must pass before describing these live checks as verified; Windows Docker Desktop/WSL and other container images are not covered by this job.
+
+### Command runner hardening
+
+The shared runner uses a bounded combined stdout/stderr buffer (16000 bytes by default), DEVNULL stdin, no shell, direct child termination on timeout or overflow, and a bounded wait for pipe EOF. Failed, incomplete or oversized samples remain UNKNOWN. Timeout/overflow diagnostics omit captured text. This does not provide an OS sandbox or guarantee termination of arbitrary descendant processes; commands and container images must remain trusted. The preceding Linux live smoke CI run 49286723788 passed; Windows Docker Desktop and WSL live validation remain pending.
