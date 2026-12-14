@@ -55,3 +55,19 @@ assert.equal(l2SecurityLab.id,'SUP-5.7');assert.equal(l2SecurityLab.sections.len
 for(const s of ['ip dhcp snooping vlan 10','ip dhcp snooping trust','no ip dhcp snooping trust','show ip dhcp snooping binding','ip arp inspection vlan 10','show ip arp inspection statistics','192.168.10.200','no ip arp inspection vlan 10'])assert(l2SecurityHtml().includes(s));
 assert(l2SecurityHtml().includes('採点対象外'));assert.equal(labs.length,13);assert.equal(practiceOriginals.length,34);
 console.log('PASS: DHCP snooping and DAI supplemental reference');
+
+import {shuffledIncidentIds} from './dist/assessment-model.js';
+const incidentFixture=Array.from({length:10},(_,i)=>({id:'INC-'+i}));
+const originalIds=incidentFixture.map(x=>x.id);
+assert.deepEqual(shuffledIncidentIds(incidentFixture,()=>0),[...originalIds.slice(1),originalIds[0]]);
+assert.deepEqual(shuffledIncidentIds(incidentFixture,()=>0.999999),originalIds);
+assert.deepEqual(incidentFixture.map(x=>x.id),originalIds);
+assert.deepEqual(shuffledIncidentIds([],()=>{throw Error('unexpected RNG')}),[]);
+assert.throws(()=>shuffledIncidentIds([{id:'A'},{id:'A'}]),/Duplicate/);
+for(const bad of [-1,1,NaN,Infinity])assert.throws(()=>shuffledIncidentIds(incidentFixture,()=>bad),RangeError);
+const permutations=new Set();
+for(const a of [0.1,0.5,0.9])for(const b of [0.1,0.9]){
+ const values=[a,b];permutations.add(shuffledIncidentIds(incidentFixture.slice(0,3),()=>values.shift()).join(','));
+}
+assert.equal(permutations.size,6);
+console.log('PASS: unbiased incident order, all three-item permutations, no input mutation');
