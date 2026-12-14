@@ -15,6 +15,7 @@ from network_checks import gateway_checks, local_port
 from diagnosis_rules import validate_host, resolve_host, dns_check, bind_conflict
 from docker_diagnostics import diagnose_docker
 from docker_extended import extend_docker
+from docker_evidence import add_evidence
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -90,6 +91,8 @@ def main():
     dns=sub.add_parser("dns-check"); dns.add_argument("host"); dns.add_argument("--expected",action="append",default=[])
     conflict=sub.add_parser("port-conflict"); conflict.add_argument("port",type=int); conflict.add_argument("--address",default="0.0.0.0")
     dock=sub.add_parser("docker"); dock.add_argument("--limit",type=int,default=10); dock.add_argument("--extended",action="store_true")
+    dock.add_argument("--log-summary",action="store_true"); dock.add_argument("--storage",action="store_true")
+    dock.add_argument("--tail",type=int,default=100)
     a=p.parse_args()
     if a.mode=="diagnose":
         if not 1<=a.port<=65535: p.error("invalid port")
@@ -116,11 +119,14 @@ def main():
         except ValueError as exc: p.error(str(exc))
     elif a.mode=="docker":
         try:
+            if not 1<=a.tail<=200: raise ValueError("log tail must be between 1 and 200")
             docker_env={k:v for k,v in os.environ.items() if not k.upper().startswith("DOCKER_")}
             kind=environment()
             docker_command=lambda args: command(args,env=docker_env)
             result=diagnose_docker(kind,docker_command,a.limit)
             if a.extended: result=extend_docker(result,kind,docker_command)
+            if a.log_summary or a.storage:
+                result=add_evidence(result,kind,docker_command,logs=a.log_summary,storage=a.storage,tail=a.tail)
         except ValueError as exc: p.error(str(exc))
     else: result=labs()
     # Preserve Unicode in redirected output as well as on Windows consoles.
