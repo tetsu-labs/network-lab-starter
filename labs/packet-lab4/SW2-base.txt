@@ -1,0 +1,11 @@
+enable
+configure terminal
+hostname SW2
+interface range gi0/1 - 2
+ switchport mode access
+ switchport access vlan 1
+ no shutdown
+exit
+end
+show spanning-tree vlan 1
+show interfaces status
