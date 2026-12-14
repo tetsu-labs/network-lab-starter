@@ -11,6 +11,7 @@ from incident_triage import build_report
 from host_inventory import collect, environment
 from peer_diagnostics import peer_check, listeners
 from network_checks import gateway_checks, local_port
+from diagnosis_rules import validate_host, resolve_host, dns_check, bind_conflict
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -19,21 +20,22 @@ def command(args):
         return {"status":"UNKNOWN","detail":"command unavailable"}
     try:
         p = subprocess.run(args, capture_output=True, text=True, errors="replace", timeout=8)
-        return {"status":"OK" if p.returncode == 0 else "UNKNOWN",
-                "returncode":p.returncode,"detail":(p.stdout+p.stderr)[:16000]}
+        output = p.stdout+p.stderr
+        truncated = len(output)>16000
+        return {"status":"OK" if p.returncode == 0 and not truncated else "UNKNOWN",
+                "returncode":p.returncode,"detail":output[:16000],"truncated":truncated}
     except (OSError, subprocess.TimeoutExpired) as e:
         return {"status":"UNKNOWN","detail":str(e)}
 
 def diagnose(host, port):
-    if not isinstance(host, str) or not host or len(host)>253 or any(c.isspace() or ord(c)<32 or ord(c)==127 for c in host):
-        raise ValueError("invalid host")
+    validate_host(host)
     if type(port) is not int or not 1 <= port <= 65535:
         raise ValueError("invalid port")
     result = {"source":"live-local","target":host,"port":port,"platform":platform.system()}
     result["interfaces"] = command(["ipconfig","/all"] if platform.system()=="Windows" else ["ip","addr"])
     result["routes"] = command(["route","print"] if platform.system()=="Windows" else ["ip","route"])
     try:
-        addresses = socket.getaddrinfo(host,port,type=socket.SOCK_STREAM)
+        addresses = resolve_host(host,port)
         result["dns"]={"status":"OK","addresses":list(dict.fromkeys(a[4][0] for a in addresses))}
     except OSError as e:
         result["dns"]={"status":"FAIL","detail":str(e)}
@@ -82,6 +84,8 @@ def main():
     lp=sub.add_parser("local-port"); lp.add_argument("port",type=int)
     peer=sub.add_parser("peer"); peer.add_argument("host"); peer.add_argument("--port",type=int,required=True)
     own=sub.add_parser("listeners"); own.add_argument("port",type=int)
+    dns=sub.add_parser("dns-check"); dns.add_argument("host"); dns.add_argument("--expected",action="append",default=[])
+    conflict=sub.add_parser("port-conflict"); conflict.add_argument("port",type=int); conflict.add_argument("--address",default="0.0.0.0")
     a=p.parse_args()
     if a.mode=="diagnose":
         if not 1<=a.port<=65535: p.error("invalid port")
@@ -100,6 +104,12 @@ def main():
     elif a.mode=="listeners":
         if not 1<=a.port<=65535: p.error("invalid port")
         result=listeners(a.port,environment(),command)
+    elif a.mode=="dns-check":
+        try: result=dns_check(a.host,collect(command),a.expected)
+        except ValueError as exc: p.error(str(exc))
+    elif a.mode=="port-conflict":
+        try: result=bind_conflict(a.address,a.port,listeners(a.port,environment(),command))
+        except ValueError as exc: p.error(str(exc))
     else: result=labs()
     # Preserve Unicode in redirected output as well as on Windows consoles.
     if hasattr(sys.stdout, "reconfigure"):

@@ -26,3 +26,9 @@ Only diagnose authorized targets. Output may include private addresses and log c
 Run `python apps/infra-doctor/doctor.py peer <peer-IP> --port 443` separately on Windows and WSL against an authorized existing listener on the opposite side. No service is started; NAT, mirrored networking and localhost forwarding may affect identity. Reverse direction is not inferred.
 
 `python apps/infra-doctor/doctor.py listeners 443` lists TCP listening addresses and available PID/process names using PowerShell or ss. Missing ownership is not evidence of an unused port. No process termination or port binding is performed. Raw process and address data should be reviewed before sharing.
+
+## DNS and port-conflict evidence
+
+`python apps/infra-doctor/doctor.py dns-check example.com` checks configured resolvers and OS name resolution. Repeat `--expected IP` to provide acceptable alternative addresses. A mismatch is a warning, not proof of misconfiguration; hosts files, caching, split DNS and rotating addresses are possible. DNS resolver timeouts follow OS settings.
+
+`python apps/infra-doctor/doctor.py port-conflict 8080 --address 127.0.0.1` checks listener overlap, including wildcards and potential IPv6 dual-stack overlap. OK means no overlap observed, not proof of bind availability. It does not bind or terminate sockets. Truncated command output is UNKNOWN.
