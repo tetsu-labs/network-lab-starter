@@ -11,6 +11,7 @@ def main():
     commands += [['node', name] for name in ('verify-integration.mjs', 'verify-aws.mjs','verify-diagnostics.mjs')]
     commands += [['node', '--experimental-strip-types', 'verify-bridge.mjs']]
     commands += [[sys.executable, '-m', 'unittest', 'discover', '-s', 'labs/ospf-evidence', '-p', 'test_*.py', '-v']]
+    commands += [[sys.executable, '-m', 'unittest', 'discover', '-s', 'labs/packet-lab0', '-p', 'test_*.py', '-v']]
     commands += [['node', '--experimental-strip-types', '--test', 'apps/nw-career-desk/tests/application.mjs', 'apps/nw-career-desk/tests/folio.mjs']]
     commands += [[sys.executable, '-m', 'unittest', 'discover', '-s', 'apps/infra-doctor', '-p', 'test_*.py', '-v']]
     for command in commands:

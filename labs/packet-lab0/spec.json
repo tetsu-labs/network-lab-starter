@@ -1,0 +1,130 @@
+{
+  "source": "dist/practice-manual.js / original Lab 0",
+  "baseline": "08c3842df4e3a339c58ad697a6b1251106c54f81",
+  "devices": {
+    "PC0": {
+      "ipv4": "192.168.10.10/24",
+      "gateway": "192.168.10.1"
+    },
+    "Server0": {
+      "ipv4": "192.168.20.10/24",
+      "gateway": "192.168.20.1"
+    },
+    "R1": {
+      "g0/0": "192.168.10.1/24",
+      "g0/1": "192.168.20.1/24"
+    }
+  },
+  "links": [
+    [
+      "PC0 Fa0",
+      "SW1 Fa0/1"
+    ],
+    [
+      "SW1 Gi0/1",
+      "R1 G0/0"
+    ],
+    [
+      "R1 G0/1",
+      "Server0 Fa0"
+    ]
+  ],
+  "dhcp": {
+    "network": "192.168.10.0/24",
+    "excluded": [
+      "192.168.10.1",
+      "192.168.10.20"
+    ],
+    "first": "192.168.10.21",
+    "last": "192.168.10.254",
+    "gateway": "192.168.10.1",
+    "dns": "192.168.20.10",
+    "hostname": "lab.example.test"
+  },
+  "cases": [
+    {
+      "id": "N01",
+      "phase": "normal",
+      "action": "R1: show ip interface brief",
+      "expected": "G0/0 と G0/1 が up/up"
+    },
+    {
+      "id": "N02",
+      "phase": "normal",
+      "action": "R1: show ip route",
+      "expected": "C 192.168.10.0/24 と C 192.168.20.0/24"
+    },
+    {
+      "id": "N03",
+      "phase": "normal",
+      "action": "PC0: ping 192.168.10.1",
+      "expected": "成功"
+    },
+    {
+      "id": "N04",
+      "phase": "normal",
+      "action": "PC0: ping 192.168.20.10",
+      "expected": "成功（初回ARP後に再試験）"
+    },
+    {
+      "id": "N05",
+      "phase": "normal",
+      "action": "Server0: ping 192.168.10.10",
+      "expected": "成功"
+    },
+    {
+      "id": "N06",
+      "phase": "normal",
+      "action": "PC0: arp -a / SW1: show mac address-table / Simulation Mode",
+      "expected": "Gateway MAC、PC0の送信元MAC学習、ルータ前後のL2ヘッダとTTLを記録"
+    },
+    {
+      "id": "F01",
+      "phase": "fault",
+      "action": "R1 G0/1 shutdown; show ip interface brief; show ip route",
+      "expected": "G0/1 administratively down/down、20.0/24 のConnected経路消失"
+    },
+    {
+      "id": "F02",
+      "phase": "fault",
+      "action": "PC0: ping 192.168.10.1",
+      "expected": "成功"
+    },
+    {
+      "id": "F03",
+      "phase": "fault",
+      "action": "PC0: ping 192.168.20.10",
+      "expected": "失敗"
+    },
+    {
+      "id": "R01",
+      "phase": "recovery",
+      "action": "R1 G0/1 no shutdown; show ip interface brief; show ip route",
+      "expected": "両interface up/up、両Connected経路復帰"
+    },
+    {
+      "id": "R02",
+      "phase": "recovery",
+      "action": "PC0→Server0、Server0→PC0 ping",
+      "expected": "両方向成功"
+    },
+    {
+      "id": "D01",
+      "phase": "dhcp_dns",
+      "action": "PC0 DHCP切替; ipconfig /all; R1 show ip dhcp binding",
+      "expected": "192.168.10.21〜254 /24、GW .10.1、DNS .20.10、対応Binding"
+    },
+    {
+      "id": "D02",
+      "phase": "dhcp_dns",
+      "action": "PC0 ping 192.168.20.10 / Browser http://192.168.20.10",
+      "expected": "IP疎通とHTTP成功"
+    },
+    {
+      "id": "D03",
+      "phase": "dhcp_dns",
+      "action": "PC0 Browser http://lab.example.test / Simulation DNS",
+      "expected": "Aレコード192.168.20.10への解決とHTTP成功"
+    }
+  ]
+}
