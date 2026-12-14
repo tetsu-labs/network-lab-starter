@@ -25,3 +25,11 @@ for(const command of ['no cdp enable','cdp enable','no lldp transmit','lldp tran
 assert(discoveryHtml().includes('採点対象外'));
 assert.equal(labs.length,13);assert.equal(practiceOriginals.length,34);
 console.log('PASS: discovery supplement reference; original plan unchanged');
+
+import {ipv6StaticLab,ipv6StaticHtml} from './dist/practice-supplement.js';
+assert.equal(ipv6StaticLab.id,'SUP-3.3');
+assert.equal(ipv6StaticLab.sections.length,9);
+for(const command of ['ipv6 unicast-routing','ipv6 route ::/0','2001:db8:20::10/128','2001:db8:13::2 200','2001:db8:13::1 200','no ipv6 route','no shutdown','show ipv6 route'])assert(ipv6StaticHtml().includes(command));
+assert(ipv6StaticHtml().includes('採点対象外'));
+assert.equal(labs.length,13);assert.equal(practiceOriginals.length,34);
+console.log('PASS: IPv6 static route supplement; original plan unchanged');
