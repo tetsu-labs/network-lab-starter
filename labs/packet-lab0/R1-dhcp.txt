@@ -1,0 +1,10 @@
+enable
+configure terminal
+ip dhcp excluded-address 192.168.10.1 192.168.10.20
+ip dhcp pool LAB10
+ network 192.168.10.0 255.255.255.0
+ default-router 192.168.10.1
+ dns-server 192.168.20.10
+exit
+end
+show ip dhcp binding
