@@ -1,0 +1,24 @@
+name: Packet Lab 2 static checks
+on:
+  push:
+    paths:
+      - 'labs/packet-lab2/**'
+      - '.github/workflows/packet-lab2-checks.yml'
+  pull_request:
+    paths:
+      - 'labs/packet-lab2/**'
+      - '.github/workflows/packet-lab2-checks.yml'
+permissions:
+  contents: read
+jobs:
+  static:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s labs/packet-lab2 -p "test_*.py" -v
