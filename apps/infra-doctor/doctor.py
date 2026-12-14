@@ -184,7 +184,7 @@ def main():
                 result = incidents.record(a.db, analyze(a.file))
             else:
                 result = incidents.set_status(a.db, a.id, a.status)
-        except (OSError, ValueError, sqlite3.Error) as exc:
+        except (OSError, ValueError, OverflowError, sqlite3.Error) as exc:
             p.error(str(exc))
     elif a.mode=="aws-subnet":
         try:

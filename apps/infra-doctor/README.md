@@ -50,7 +50,7 @@ python apps/infra-doctor/doctor.py incidents --db incidents.db show 1
 python apps/infra-doctor/doctor.py incidents --db incidents.db set-status 1 INVESTIGATING
 ```
 
-The database is created on the first explicit record operation. Identical normalized logs reuse the same incident. Status changes are recorded with timestamps. Use `OPEN`, `INVESTIGATING`, or `RESOLVED`; resolution is an operator judgment. The database contains private log evidence, so store it in an access-controlled location.
+The database is created on the first explicit record operation. Identical normalized logs reuse the same incident. Status changes are recorded with timestamps. Use `OPEN`, `INVESTIGATING`, or `RESOLVED`; resolution is an operator judgment. The desktop interface provides the same four operations. Enter a path for a new SQLite file when recording the first report. The database contains private log evidence, so store it in an access-controlled location.
 
 ## Cisco interface status
 

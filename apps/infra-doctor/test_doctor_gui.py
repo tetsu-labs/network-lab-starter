@@ -1,6 +1,6 @@
 import unittest
 from pathlib import Path
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 from doctor_gui import operations, run_operation
 
@@ -20,3 +20,12 @@ class GuiDispatchTests(unittest.TestCase):
         analyze.assert_called_once_with(Path("events.jsonl"))
         with self.assertRaises(ValueError):
             run_operation(registry["TCPリスナー"], {"port": "65536"})
+
+    @patch("doctor_gui.incidents.set_status")
+    def test_gui_uses_existing_incident_store(self, set_status):
+        registry = operations(None, None, None, None)
+        run_operation(registry["障害状態の更新"],
+                      {"database": "incidents.db", "id": "7", "state": "INVESTIGATING"})
+        set_status.assert_called_once_with(Path("incidents.db"), 7, "INVESTIGATING")
+        with self.assertRaises(ValueError):
+            run_operation(registry["障害詳細と履歴"], {"database": "incidents.db", "id": "0"})

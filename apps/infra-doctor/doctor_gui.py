@@ -12,6 +12,7 @@ from filebridge import import_diagnostics
 from host_inventory import collect, environment
 from network_checks import gateway_checks, local_port
 from peer_diagnostics import listeners, peer_check, port_conflict
+import incidents
 
 
 def operations(command, diagnose, analyze, labs):
@@ -32,6 +33,11 @@ def operations(command, diagnose, analyze, labs):
         "AWS サブネット": (("profile", "region", "subnet"), lambda profile, region, subnet:
                             subnet_status(profile, region, subnet, command)),
         "障害ログの分類": (("file",), analyze),
+        "障害ログを記録": (("database", "file"), lambda database, file:
+                          incidents.record(database, analyze(file))),
+        "障害一覧": (("database",), incidents.read),
+        "障害詳細と履歴": (("database", "id"), incidents.read),
+        "障害状態の更新": (("database", "id", "state"), incidents.set_status),
         "NETLAB シナリオ": ((), labs),
     }
 
@@ -47,7 +53,11 @@ def run_operation(operation, values):
             value = int(value)
             if not 1 <= value <= 65535:
                 raise ValueError("ポートは1〜65535を指定してください。")
-        elif field == "file":
+        elif field == "id":
+            value = int(value)
+            if not 1 <= value <= 2**63 - 1:
+                raise ValueError("障害 ID が範囲外です。")
+        elif field in ("file", "database"):
             value = Path(value)
         arguments.append(value)
     return action(*arguments)
@@ -72,7 +82,8 @@ def launch(command, diagnose, analyze, labs):
     form.pack(fill="x")
     labels = {"host": "ホスト名またはIP", "port": "TCPポート", "address": "バインド先IP",
               "file": "診断ファイル", "profile": "AWS プロファイル", "region": "AWS リージョン",
-              "subnet": "サブネット ID"}
+              "subnet": "サブネット ID", "database": "SQLite ファイル", "id": "障害 ID",
+              "state": "状態"}
     defaults = {"port": "443", "address": "0.0.0.0"}
     inputs = {}
     responses = queue.Queue()
@@ -92,8 +103,13 @@ def launch(command, diagnose, analyze, labs):
             row.pack(fill="x", pady=2)
             ttk.Label(row, text=labels[field], width=20).pack(side="left")
             variable = inputs[field] = tk.StringVar(value=defaults.get(field, ""))
-            ttk.Entry(row, textvariable=variable).pack(side="left", fill="x", expand=True)
-            if field == "file":
+            if field == "state":
+                variable.set(incidents.STATES[0])
+                widget = ttk.Combobox(row, textvariable=variable, values=incidents.STATES, state="readonly")
+            else:
+                widget = ttk.Entry(row, textvariable=variable)
+            widget.pack(side="left", fill="x", expand=True)
+            if field in ("file", "database"):
                 ttk.Button(row, text="参照", command=lambda value=variable: pick(value)).pack(side="right")
 
     def receive():
@@ -127,7 +143,7 @@ def launch(command, diagnose, analyze, labs):
         threading.Thread(target=work, daemon=True).start()
         root.after(100, receive)
 
-    run = ttk.Button(content, text="診断を実行", command=start)
+    run = ttk.Button(content, text="実行", command=start)
     run.pack(anchor="w")
     ttk.Label(content, textvariable=status).pack(anchor="w", pady=8)
     output = ScrolledText(content, wrap="word", state="disabled")
