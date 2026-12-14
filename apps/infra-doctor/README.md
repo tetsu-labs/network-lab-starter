@@ -26,3 +26,11 @@ Only diagnose authorized targets. Output may include private addresses and log c
 Run `python apps/infra-doctor/doctor.py peer <peer-IP> --port 443` separately on Windows and WSL against an authorized existing listener on the opposite side. No service is started; NAT, mirrored networking and localhost forwarding may affect identity. Reverse direction is not inferred.
 
 `python apps/infra-doctor/doctor.py listeners 443` lists TCP listening addresses and available PID/process names using PowerShell or ss. Missing ownership is not evidence of an unused port. No process termination or port binding is performed. Raw process and address data should be reviewed before sharing.
+
+## Configuration and service diagnostics
+
+- `python apps/infra-doctor/doctor.py dns-config` checks configured resolver addresses for malformed entries, unspecified, multicast and limited broadcast addresses. Loopback stub resolvers are allowed. The check reads Windows DNS client settings or Linux/WSL resolv.conf. Empty or unavailable evidence produces UNKNOWN. Resolver reachability and split-DNS policy require separate verification.
+- `python apps/infra-doctor/doctor.py port-conflict 443 --address 0.0.0.0` checks a numeric TCP bind address against locally visible listeners. Use `::` for an IPv6 wildcard. The assessment reports observed overlap, no observed listener overlap or unknown where the address family or evidence is ambiguous. The snapshot excludes non-listening sockets, UDP and other namespaces. It cannot guarantee bind availability.
+- `python apps/infra-doctor/doctor.py docker` checks the Engine version and up to 25 most recently created containers, including stopped containers, at the default local socket or pipe. It reports IDs, state and available health status. Custom contexts and rootless sockets are outside this check's scope. An inaccessible Engine yields UNKNOWN. Keep container IDs private when sharing results.
+
+See [development status](DEVELOPMENT.md) for regression results and pending real-environment checks.

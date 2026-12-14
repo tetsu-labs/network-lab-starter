@@ -9,16 +9,18 @@ import sys
 from pathlib import Path
 from incident_triage import build_report
 from host_inventory import collect, environment
-from peer_diagnostics import peer_check, listeners
+from peer_diagnostics import peer_check, listeners, port_conflict
 from network_checks import gateway_checks, local_port
+from dns_checks import dns_config
+from docker_checks import docker_status
 
 ROOT = Path(__file__).resolve().parents[2]
 
-def command(args):
+def command(args, *, env=None):
     if not shutil.which(args[0]):
         return {"status":"UNKNOWN","detail":"command unavailable"}
     try:
-        p = subprocess.run(args, capture_output=True, text=True, errors="replace", timeout=8)
+        p = subprocess.run(args, capture_output=True, text=True, errors="replace", timeout=8, env=env)
         return {"status":"OK" if p.returncode == 0 else "UNKNOWN",
                 "returncode":p.returncode,"detail":(p.stdout+p.stderr)[:16000]}
     except (OSError, subprocess.TimeoutExpired) as e:
@@ -78,16 +80,23 @@ def main():
     l=sub.add_parser("logs"); l.add_argument("file",type=Path)
     sub.add_parser("labs")
     sub.add_parser("inventory")
+    sub.add_parser("dns-config")
+    sub.add_parser("docker")
     sub.add_parser("gateways")
     lp=sub.add_parser("local-port"); lp.add_argument("port",type=int)
     peer=sub.add_parser("peer"); peer.add_argument("host"); peer.add_argument("--port",type=int,required=True)
     own=sub.add_parser("listeners"); own.add_argument("port",type=int)
+    conflict=sub.add_parser("port-conflict")
+    conflict.add_argument("port", type=int)
+    conflict.add_argument("--address", required=True)
     a=p.parse_args()
     if a.mode=="diagnose":
         if not 1<=a.port<=65535: p.error("invalid port")
         result=diagnose(a.host,a.port)
     elif a.mode=="logs": result=analyze(a.file)
     elif a.mode=="inventory": result=collect(command)
+    elif a.mode=="dns-config": result=dns_config(command)
+    elif a.mode=="docker": result=docker_status(environment(), command)
     elif a.mode=="gateways": result=gateway_checks(collect(command),command)
     elif a.mode=="local-port":
         if not 1<=a.port<=65535: p.error("invalid port")
@@ -100,6 +109,11 @@ def main():
     elif a.mode=="listeners":
         if not 1<=a.port<=65535: p.error("invalid port")
         result=listeners(a.port,environment(),command)
+    elif a.mode=="port-conflict":
+        try:
+            result = port_conflict(a.port, a.address, environment(), command)
+        except ValueError as exc:
+            p.error(str(exc))
     else: result=labs()
     # Preserve Unicode in redirected output as well as on Windows consoles.
     if hasattr(sys.stdout, "reconfigure"):
