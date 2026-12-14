@@ -25,3 +25,49 @@ for(const command of ['no cdp enable','cdp enable','no lldp transmit','lldp tran
 assert(discoveryHtml().includes('採点対象外'));
 assert.equal(labs.length,13);assert.equal(practiceOriginals.length,34);
 console.log('PASS: discovery supplement reference; original plan unchanged');
+
+import {ipv6StaticLab,ipv6StaticHtml} from './dist/practice-supplement.js';
+assert.equal(ipv6StaticLab.id,'SUP-3.3');
+assert.equal(ipv6StaticLab.sections.length,9);
+for(const command of ['ipv6 unicast-routing','ipv6 route ::/0','2001:db8:20::10/128','2001:db8:13::2 200','2001:db8:13::1 200','no ipv6 route','no shutdown','show ipv6 route'])assert(ipv6StaticHtml().includes(command));
+assert(ipv6StaticHtml().includes('採点対象外'));
+assert.equal(labs.length,13);assert.equal(practiceOriginals.length,34);
+console.log('PASS: IPv6 static route supplement; original plan unchanged');
+
+import {natLab,natHtml} from './dist/practice-supplement.js';
+assert.equal(natLab.id,'SUP-4.1');
+assert.equal(natLab.sections.length,8);
+for(const command of ['ip nat inside source static 192.168.10.10 198.51.100.10','ip nat pool LABPOOL 198.51.100.20 198.51.100.21','ip nat inside source list 10 pool LABPOOL','no ip nat outside','clear ip nat translation *','no ip nat inside source list 10 pool LABPOOL'])assert(natHtml().includes(command));
+assert(natHtml().includes('採点対象外'));
+assert.equal(labs.length,13);assert.equal(practiceOriginals.length,34);
+console.log('PASS: NAT supplement reference; original plan unchanged');
+
+import {voiceVlanLab,voiceVlanHtml,l3ChannelLab,l3ChannelHtml} from './dist/practice-supplement.js';
+assert.equal(voiceVlanLab.id,'SUP-2.1');assert.equal(l3ChannelLab.id,'SUP-2.4');
+for(const s of ['switchport access vlan 10','switchport voice vlan 20','no switchport voice vlan','show interfaces fa0/1 switchport'])assert(voiceVlanHtml().includes(s));
+for(const s of ['no switchport','channel-group 1 mode active','interface port-channel 1','10.0.12.1','10.0.12.2','show etherchannel summary','no shutdown'])assert(l3ChannelHtml().includes(s));
+for(const html of [voiceVlanHtml(),l3ChannelHtml()])assert(html.includes('採点対象外'));
+assert.equal(labs.length,13);assert.equal(practiceOriginals.length,34);
+console.log('PASS: voice VLAN and L3 EtherChannel supplemental references');
+
+import {l2SecurityLab,l2SecurityHtml} from './dist/practice-supplement.js';
+assert.equal(l2SecurityLab.id,'SUP-5.7');assert.equal(l2SecurityLab.sections.length,9);
+for(const s of ['ip dhcp snooping vlan 10','ip dhcp snooping trust','no ip dhcp snooping trust','show ip dhcp snooping binding','ip arp inspection vlan 10','show ip arp inspection statistics','192.168.10.200','no ip arp inspection vlan 10'])assert(l2SecurityHtml().includes(s));
+assert(l2SecurityHtml().includes('採点対象外'));assert.equal(labs.length,13);assert.equal(practiceOriginals.length,34);
+console.log('PASS: DHCP snooping and DAI supplemental reference');
+
+import {shuffledIncidentIds} from './dist/assessment-model.js';
+const incidentFixture=Array.from({length:10},(_,i)=>({id:'INC-'+i}));
+const originalIds=incidentFixture.map(x=>x.id);
+assert.deepEqual(shuffledIncidentIds(incidentFixture,()=>0),[...originalIds.slice(1),originalIds[0]]);
+assert.deepEqual(shuffledIncidentIds(incidentFixture,()=>0.999999),originalIds);
+assert.deepEqual(incidentFixture.map(x=>x.id),originalIds);
+assert.deepEqual(shuffledIncidentIds([],()=>{throw Error('unexpected RNG')}),[]);
+assert.throws(()=>shuffledIncidentIds([{id:'A'},{id:'A'}]),/Duplicate/);
+for(const bad of [-1,1,NaN,Infinity])assert.throws(()=>shuffledIncidentIds(incidentFixture,()=>bad),RangeError);
+const permutations=new Set();
+for(const a of [0.1,0.5,0.9])for(const b of [0.1,0.9]){
+ const values=[a,b];permutations.add(shuffledIncidentIds(incidentFixture.slice(0,3),()=>values.shift()).join(','));
+}
+assert.equal(permutations.size,6);
+console.log('PASS: unbiased incident order, all three-item permutations, no input mutation');
