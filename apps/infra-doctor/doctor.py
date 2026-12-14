@@ -13,6 +13,7 @@ from peer_diagnostics import peer_check, listeners, port_conflict
 from network_checks import gateway_checks, local_port
 from dns_checks import dns_config
 from docker_checks import docker_status
+from filebridge import import_diagnostics
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -82,6 +83,8 @@ def main():
     sub.add_parser("inventory")
     sub.add_parser("dns-config")
     sub.add_parser("docker")
+    bridge = sub.add_parser("filebridge")
+    bridge.add_argument("file", type=Path)
     sub.add_parser("gateways")
     lp=sub.add_parser("local-port"); lp.add_argument("port",type=int)
     peer=sub.add_parser("peer"); peer.add_argument("host"); peer.add_argument("--port",type=int,required=True)
@@ -97,6 +100,11 @@ def main():
     elif a.mode=="inventory": result=collect(command)
     elif a.mode=="dns-config": result=dns_config(command)
     elif a.mode=="docker": result=docker_status(environment(), command)
+    elif a.mode=="filebridge":
+        try:
+            result = import_diagnostics(a.file)
+        except (OSError, ValueError) as exc:
+            p.error(str(exc))
     elif a.mode=="gateways": result=gateway_checks(collect(command),command)
     elif a.mode=="local-port":
         if not 1<=a.port<=65535: p.error("invalid port")

@@ -33,4 +33,6 @@ Run `python apps/infra-doctor/doctor.py peer <peer-IP> --port 443` separately on
 - `python apps/infra-doctor/doctor.py port-conflict 443 --address 0.0.0.0` checks a numeric TCP bind address against locally visible listeners. Use `::` for an IPv6 wildcard. The assessment reports observed overlap, no observed listener overlap or unknown where the address family or evidence is ambiguous. The snapshot excludes non-listening sockets, UDP and other namespaces. It cannot guarantee bind availability.
 - `python apps/infra-doctor/doctor.py docker` checks the Engine version and up to 25 most recently created containers, including stopped containers, at the default local socket or pipe. It reports IDs, state and available health status. Custom contexts and rootless sockets are outside this check's scope. An inaccessible Engine yields UNKNOWN. Keep container IDs private when sharing results.
 
+- `python apps/infra-doctor/doctor.py filebridge snapshot.json` imports a File Bridge RC31/RC32 diagnostics response. Save the JSON body of the authenticated, local `GET /api/diagnostics` (without an `op` parameter) from an existing File Bridge session. InfraDoctor reads the file locally and reports timestamped server-side evidence.
+
 See [development status](DEVELOPMENT.md) for regression results and pending real-environment checks.

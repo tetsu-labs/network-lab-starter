@@ -8,7 +8,7 @@ Base branch `infra-doctor-v01`, verified baseline `ed74b34f212e41ba7d8a003e59b5c
 | 2. DNS configuration | Implemented. Full regression 32/32 on Windows. Live PowerShell query returned UNKNOWN in the execution environment. Windows with accessible DNS settings, Ubuntu and WSL live evidence pending. |
 | 3. Port conflict | Implemented. Full regression 34/34 on Windows. Live listener query returned UNKNOWN in the execution environment. Windows and Linux populated listener tables, WSL and dual-stack bind behavior pending. |
 | 4. Docker diagnostics | Implemented. Full regression 37/37 on Windows. Local Engine unavailable to the execution environment. Running Engine on Linux/WSL and Docker Desktop on Windows pending. |
-| 5. FileBridge compatibility/integration | Blocked on identifying the source and version. The baseline README documents the same gap. No candidate under the repository owner, no matching baseline path, and no matching filename in the accessible Downloads search. |
+| 5. FileBridge compatibility/integration | Offline diagnostics import implemented. Synthetic payload tests and full regression 39/39 on Windows. Real File Bridge Windows snapshot import pending. |
 | 6. Integrated GUI | Pending stage 5. |
 | 7. SQLite incident management | Pending stage 6. |
 | 8. Cisco diagnostics | Pending stage 7. |
@@ -20,4 +20,6 @@ Existing entry points provide OS resolver and TCP checks, read-only host invento
 
 The DNS check follows the local-stub design described by [systemd-resolved](https://www.freedesktop.org/software/systemd/man/253/systemd-resolved.service.html). Loopback addresses may be valid. The Docker probe uses the documented [local transports](https://docs.docker.com/reference/cli/docker/) and structured fields from [Docker container listing](https://docs.docker.com/reference/cli/docker/container/ls/). The implementation uses independently written Python and public CLI interfaces. No upstream source files were imported.
 
-To resume stage 5, obtain the authoritative FileBridge repository or archive, release or commit, license and representative inputs/outputs. Compare supported behavior with the existing collectors before writing an adapter. Record compatibility cases, run regression tests and document live checks separately before moving to the GUI.
+The initial DNS, port and Docker revision passed the [four-platform CI matrix](https://github.com/tetsu-labs/network-lab-starter/actions/runs/49246403575).
+
+File Bridge hosts its implementation on [rc31-source](https://github.com/tetsu-labs/file-bridge/tree/c11d7b57b9bc4a8edbd34623eb9278921a55ccbd). The authenticated diagnostics response is defined in [diagnostics.go](https://github.com/tetsu-labs/file-bridge/blob/c11d7b57b9bc4a8edbd34623eb9278921a55ccbd/source/diagnostics.go), unchanged at RC32 branch commit `c4036fc6e81fad1860168e337a371f42886f75cd`. InfraDoctor imports the existing response format offline using independently written code. The import keeps the observation time and distinguishes historical server-side loopback results from current connectivity. For manual acceptance, import a real authenticated Windows snapshot and compare the interface and loopback fields.
