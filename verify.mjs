@@ -1,4 +1,4 @@
-import {variantFor,variantCauseMatches,vlanVariantObservation,selectVlanVariant,vlanVariants} from './dist/incident-variants.js';
+import {variantFor,variantCauseMatches,vlanVariantObservation,selectIncidentVariant,vlanVariants,trunkVariants,relayVariants,variantTopology,variantHelp} from './dist/incident-variants.js';
 import {createDiagnostics,validateDiagnostics,mergeDiagnostics} from './dist/diagnostics.js';
 import {createAWS} from './dist/aws.js';
 import {ensureAWS,validateAWS} from './dist/aws-model.js';
@@ -9,8 +9,8 @@ const data=JSON.parse(fs.readFileSync('dist/scenarios.json'));
 const dummy={style:{},classList:{toggle(){}},addEventListener(){},scrollTo(){},focus(){},click(){},showModal(){},close(){}};
 const doc={querySelector:()=>({...dummy}),querySelectorAll:()=>[],createElement:()=>({...dummy})};let zipBlob;
 const source=fs.readFileSync('dist/app.js','utf8').replace(/^import .*;$/gm,'');
-const api=await new (Object.getPrototypeOf(async function(){}).constructor)('fetch','document','localStorage','location','window','setInterval','setTimeout','URL','createPractice','practiceLabs','createAWS','ensureAWS','validateAWS','createDiagnostics','validateDiagnostics','mergeDiagnostics','variantFor','variantCauseMatches','vlanVariantObservation','selectVlanVariant',source+'\nreturn {normalize,includesConfig,extraUnsafe,causeMatches,newDraft,validate,zip,readme,summary,readiness,nextAction,safeURL,proofText,state,practice,exportfiles,careerBackup};')(
- async()=>({json:async()=>data}),doc,{getItem:()=>null,setItem(){}},{hash:''},{scrollTo(){}},()=>{},()=>{},Object.assign(class extends URL {},{createObjectURL:b=>{zipBlob=b;return 'blob:test'},revokeObjectURL(){}}),createPractice,practiceLabs,createAWS,ensureAWS,validateAWS,createDiagnostics,validateDiagnostics,mergeDiagnostics,variantFor,variantCauseMatches,vlanVariantObservation,selectVlanVariant);
+const api=await new (Object.getPrototypeOf(async function(){}).constructor)('fetch','document','localStorage','location','window','setInterval','setTimeout','URL','createPractice','practiceLabs','createAWS','ensureAWS','validateAWS','createDiagnostics','validateDiagnostics','mergeDiagnostics','variantFor','variantCauseMatches','vlanVariantObservation','selectIncidentVariant','variantTopology','variantHelp',source+'\nreturn {normalize,includesConfig,extraUnsafe,causeMatches,newDraft,validate,zip,readme,summary,readiness,nextAction,safeURL,proofText,state,practice,exportfiles,careerBackup};')(
+ async()=>({json:async()=>data}),doc,{getItem:()=>null,setItem(){}},{hash:''},{scrollTo(){}},()=>{},()=>{},Object.assign(class extends URL {},{createObjectURL:b=>{zipBlob=b;return 'blob:test'},revokeObjectURL(){}}),createPractice,practiceLabs,createAWS,ensureAWS,validateAWS,createDiagnostics,validateDiagnostics,mergeDiagnostics,variantFor,variantCauseMatches,vlanVariantObservation,selectIncidentVariant,variantTopology,variantHelp);
 for(const l of data){assert(api.includesConfig(l.fix,l.fix));assert(!api.extraUnsafe(l.fix,l.fix));assert(api.extraUnsafe(l.fix+'\nshutdown\nno ip routing',l.fix));assert(api.causeMatches(l.cause,l.id),'cause '+l.id);assert(!api.causeMatches('問題がありました。直しました。',l.id));const d=api.newDraft(l);assert(api.validate(d,l).length>=7);Object.assign(d,{commands:[{command:l.cmd,restored:false},{command:l.cmd,restored:true},{command:'test connectivity',restored:true,time:new Date().toISOString()}],applied:true,cause:l.cause,steps:'事前保存した正常値に復旧し影響範囲を確認する。',evidence:'復旧後のshow出力と端末間の疎通を全て確認した。',rolled:true,rolledAt:Date.now()-1000,rollbackCondition:'復旧確認でNGなら正常設定へ切り戻す。',checks:l.tests.map((_,i)=>i)});assert.equal(api.validate(d,l).length,0,'valid '+l.id);d.mode='Packet Tracer実測';assert(api.validate(d,l).length>0,'PT evidence guard');}
 assert(api.summary().includes('実施済みの成果はまだありません'));
 api.zip({'README.md':api.readme(),'evidence/日本語.txt':'模擬ログ / test'});fs.writeFileSync(path.join(os.tmpdir(),'netlab-verify-export.zip'),Buffer.from(await zipBlob.arrayBuffer()));
@@ -27,13 +27,13 @@ api.practice.mergeBackup({drafts:{},attempts:[sample]});const shared=api.state.r
 
 const career=api.careerBackup();assert.equal(career.schema,1);assert.equal(career.items.length,api.state.records.filter(r=>!r.aws).length);assert(career.items.every(i=>i.state==='本人申告'&&i.explain===false&&i.reproduce===false));assert.deepEqual(JSON.parse(api.exportfiles()['career-desk/folio-backup.json']).items,career.items);
 console.log('PASS: NETLAB to Career Desk export preserves self-reported status and keeps AWS separate');
-for(const variant of vlanVariants){
- const l=variantFor(data.find(x=>x.id==='INC-04'),variant.id);
+for(const [baseId,variants] of [['INC-04',vlanVariants],['INC-05',trunkVariants],['INC-07',relayVariants]])for(const variant of variants){
+ const l=variantFor(data.find(x=>x.id===baseId),variant.id);
  const d=api.newDraft(l,true);
  Object.assign(d,{variantId:variant.id,commands:[{command:l.cmd,restored:false},{command:l.cmd,restored:true},{command:'test connectivity',restored:true,time:new Date().toISOString()}],applied:true,cause:l.cause,steps:'事前保存した正常値に復旧し影響範囲を確認する。',evidence:'復旧後のshow出力と端末間の疎通を全て確認した。',rolled:true,rolledAt:Date.now()-1000,rollbackCondition:'復旧確認でNGなら正常設定へ切り戻す。',checks:l.tests.map((_,i)=>i)});
  assert.equal(api.validate(d,l).length,0);
- assert(!api.includesConfig(data.find(x=>x.id==='INC-04').fix,l.fix));
+ assert(!api.includesConfig(data.find(x=>x.id===baseId).fix,l.fix));
  assert(api.proofText({...d,title:l.title,seconds:100,passed:true}).includes(l.symptom));
 }
-console.log('PASS: variable VLAN app validation and export');
+console.log('PASS: variable VLAN, Trunk and DHCP Relay app validation and export');
 export {api};

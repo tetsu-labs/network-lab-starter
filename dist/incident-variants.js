@@ -9,7 +9,10 @@ export function selectVlanVariant(random=Math.random){
   return vlanVariants[Math.floor(n*vlanVariants.length)].id;
 }
 export function variantFor(l,id){
-  if(!l||l.id!=='INC-04'||!id)return l;
+  if(!l||!id)return l;
+  if(l.id==='INC-05')return trunkVariant(l,id);
+  if(l.id==='INC-07')return relayVariant(l,id);
+  if(l.id!=='INC-04')return l;
   const v=vlanVariants.find(x=>x.id===id);if(!v)return l;
   const port='Fa0/'+v.port,peer='Fa0/'+v.peer,full='FastEthernet0/'+v.port;
   return {...l,variantId:v.id,parameters:v,
@@ -24,12 +27,16 @@ export function variantFor(l,id){
 }
 export function variantCauseMatches(l,reason){
   const v=l.parameters;if(!v)return true;
+  if(l.id==='INC-05')return /trunk|トランク/i.test(reason)&&/欠落|許可|除外|missing|allowed/i.test(reason)&&hasNumber(reason,v.good)&&new RegExp('(?:gi|gigabitethernet|g)0/'+v.port+'(?![0-9])','i').test(reason);
+  if(l.id==='INC-07')return /helper|relay|リレー/i.test(reason)&&reason.includes(v.server)&&new RegExp('(?:gi|gigabitethernet|g)0/'+v.port+'(?![0-9])','i').test(reason)&&/欠落|未設定|missing|なし|設定漏れ/i.test(reason);
   const number=n=>new RegExp('(?:^|[^0-9])'+n+'(?:[^0-9]|$)').test(reason);
   return /vlan/i.test(reason)&&number(v.good)&&number(v.bad)&&new RegExp('(?:fa|fastethernet|f)0/'+v.port+'(?![0-9])','i').test(reason);
 }
 // Relevant auxiliary observations only; no invented router output on a switch.
 export function vlanVariantObservation(l,cmd,fixed){
   const v=l.parameters;if(!v)return null;
+  if(l.id==='INC-05')return trunkObservation(l,cmd,fixed);
+  if(l.id==='INC-07')return relayObservation(l,cmd,fixed);
   const port='Fa0/'+v.port,peer='Fa0/'+v.peer;
   if(cmd==='show interfaces status')return 'Port Status Vlan\n'+port+' connected '+(fixed?v.good:v.bad)+'\n'+peer+' connected '+v.good+'\nGi0/1 connected trunk';
   if(cmd==='show ip interface brief')return 'Switch physical ports have no routed IP.\n'+port+' up/up, '+peer+' up/up, Gi0/1 up/up';
@@ -38,4 +45,82 @@ export function vlanVariantObservation(l,cmd,fixed){
   if(cmd==='show logging')return '%SYS-5-CONFIG_I: Configured from console';
   if(cmd==='show ip route'||cmd.startsWith('ping ')||cmd.startsWith('traceroute ')||cmd.startsWith('show ip ospf')||cmd.startsWith('show ip nat')||cmd.startsWith('show spanning-tree'))return '% この可変Labでは未モデル化。端末疎通はtest connectivityを使用。';
   return null;
+}
+
+const hasNumber=(text,n)=>new RegExp('(?:^|[^0-9])'+n+'(?:[^0-9]|$)').test(text);
+const freezeRows=rows=>Object.freeze(rows.map(Object.freeze));
+export const trunkVariants=freezeRows([
+ {id:'trunk-v1-a',good:130,other:140,port:1,lan:71,peerLan:72},
+ {id:'trunk-v1-b',good:230,other:240,port:2,lan:81,peerLan:82},
+ {id:'trunk-v1-c',good:330,other:340,port:1,lan:91,peerLan:92}
+]);
+export const relayVariants=freezeRows([
+ {id:'relay-v1-a',port:0,upstream:1,lan:101,server:'192.168.151.10'},
+ {id:'relay-v1-b',port:1,upstream:2,lan:102,server:'192.168.152.20'},
+ {id:'relay-v1-c',port:2,upstream:0,lan:103,server:'192.168.153.30'}
+]);
+export function selectIncidentVariant(id,policy,random=Math.random){
+ if(id==='INC-04'&&policy>=1)return selectVlanVariant(random);
+ if(policy!==2)return undefined;
+ const rows=id==='INC-05'?trunkVariants:id==='INC-07'?relayVariants:null;
+ if(!rows)return undefined;
+ const n=random();if(!Number.isFinite(n)||n<0||n>=1)throw new RangeError('Invalid random value');
+ return rows[Math.floor(n*rows.length)].id;
+}
+function trunkVariant(l,id){
+ const v=trunkVariants.find(x=>x.id===id);if(!v)return l;
+ const prefix='interface GigabitEthernet0/'+v.port+'\n',allowed=v.good+','+v.other;
+ const table='Port  Mode  Encapsulation Status    Native vlan\nGi0/'+v.port+' on    802.1q        trunking  1\nVlans allowed on trunk: ';
+ return {...l,variantId:id,parameters:v,
+ symptom:'VLAN'+v.good+'の端末は同じSW内では通信できますが、SW間では失敗します。VLAN'+v.other+'は正常です。',
+ bad:table+v.other,good:table+allowed,
+ inject:prefix+'switchport trunk allowed vlan '+v.other,
+ fix:prefix+'switchport trunk allowed vlan add '+v.good,
+ rollback:prefix+'switchport trunk allowed vlan '+allowed,
+ cause:'Gi0/'+v.port+'のTrunk許可VLANから'+v.good+'が欠落。',
+ tests:['TrunkでVLAN'+v.good+'/'+v.other+'を許可','SWを跨ぐVLAN'+v.good+'疎通','VLAN'+v.other+'疎通を維持']};
+}
+function relayVariant(l,id){
+ const v=relayVariants.find(x=>x.id===id);if(!v)return l;
+ const iface='GigabitEthernet0/'+v.port,prefix='interface '+iface+'\n',ip='192.168.'+v.lan+'.1';
+ const config=prefix+' ip address '+ip+' 255.255.255.0\n';
+ return {...l,variantId:id,parameters:v,
+ symptom:'192.168.'+v.lan+'.0/24の端末が別LANのDHCPサーバー'+v.server+'からIPを取得できません。固定IPではサーバーへ到達できます。',
+ cmd:'show running-config interface '+iface,
+ bad:config+'! ip helper-address not configured',good:config+' ip helper-address '+v.server,
+ inject:prefix+'no ip helper-address '+v.server,fix:prefix+'ip helper-address '+v.server,rollback:prefix+'ip helper-address '+v.server,
+ cause:'Gi0/'+v.port+'のDHCP Relay（ip helper-address '+v.server+'）が欠落。',
+ tests:['DHCPを再取得','192.168.'+v.lan+'.0/24・Gateway '+ip+'の確認','Gateway・'+v.server+'への疎通']};
+}
+const unavailable='% この可変Labでは未モデル化。端末疎通はtest connectivityを使用。';
+function trunkObservation(l,cmd,fixed){
+ const v=l.parameters,port='Gi0/'+v.port;
+ if(cmd==='show interfaces status')return 'Port Status Vlan\n'+port+' connected trunk\nFa0/1 connected '+v.good+'\nFa0/2 connected '+v.other;
+ if(cmd==='show ip interface brief')return 'Switch physical ports have no routed IP.\n'+port+' up/up, Fa0/1 up/up, Fa0/2 up/up';
+ if(cmd==='show vlan brief')return 'VLAN Name Status Ports\n'+v.good+' SALES active Fa0/1\n'+v.other+' DEV active Fa0/2';
+ if(cmd==='show running-config')return 'interface GigabitEthernet0/'+v.port+'\n switchport mode trunk\n switchport trunk allowed vlan '+(fixed?v.good+','+v.other:v.other);
+ if(cmd==='show logging')return '%SYS-5-CONFIG_I: Configured from console';
+ if(cmd.startsWith('show ')||cmd.startsWith('ping ')||cmd.startsWith('traceroute '))return unavailable;
+ return null;
+}
+function relayObservation(l,cmd,fixed){
+ const v=l.parameters,serverNet=v.server.split('.').slice(0,3).join('.'),client='192.168.'+v.lan;
+ if(cmd==='show ip interface brief')return 'Interface IP-Address Status Protocol\nGigabitEthernet0/'+v.port+' '+client+'.1 up up\nGigabitEthernet0/'+v.upstream+' '+serverNet+'.1 up up';
+ if(cmd==='show ip route')return 'C '+client+'.0/24 is directly connected, Gi0/'+v.port+'\nC '+serverNet+'.0/24 is directly connected, Gi0/'+v.upstream;
+ if(cmd==='show running-config')return fixed?l.good:l.bad;
+ if(cmd==='ping '+v.server)return '!!!!!\nSuccess rate is 100 percent (5/5)\n! Router自身からの到達性。DHCP取得はtest connectivityで確認。';
+ if(cmd==='show logging')return '%SYS-5-CONFIG_I: Configured from console';
+ if(cmd.startsWith('show ')||cmd.startsWith('ping ')||cmd.startsWith('traceroute '))return unavailable;
+ return null;
+}
+export function variantTopology(l){
+ const v=l.parameters;if(!v)return '';
+ if(l.id==='INC-05')return 'PC — SW1 — SW2 — PC / VLAN'+v.good+' (192.168.'+v.lan+'.0/24), VLAN'+v.other+' (192.168.'+v.peerLan+'.0/24)。正常設計では両VLANをTrunkで許可。';
+ if(l.id==='INC-07')return 'Client 192.168.'+v.lan+'.0/24 — R1 — DHCP Server '+v.server+'。Gateway 192.168.'+v.lan+'.1。対象インターフェースは観測で確認。';
+ return 'PC 192.168.'+v.lan+'.0/24 — SW1 — Gateway 192.168.'+v.lan+'.1。正常設計 VLAN'+v.good+' / VLAN'+v.bad+'（192.168.'+v.other+'.0/24）。';
+}
+export function variantHelp(l){
+ if(!l.parameters)return null;
+ if(l.id==='INC-07')return ['show ip interface brief','show ip route','show running-config','show running-config interface GigabitEthernet0/0','show running-config interface GigabitEthernet0/1','show running-config interface GigabitEthernet0/2','ping '+l.parameters.server,'show logging','test connectivity','configure terminal → 設定行 → end'].join('\n');
+ return ['show vlan brief','show interfaces trunk','show interfaces status','show ip interface brief','show running-config','show logging','test connectivity','configure terminal → 設定行 → end'].join('\n');
 }

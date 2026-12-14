@@ -94,3 +94,26 @@ for(const v of vlanVariants){
 }
 assert.equal(baseVlan.fix,'interface FastEthernet0/1\nswitchport access vlan 10');
 console.log('PASS: versioned VLAN variants and legacy compatibility');
+
+import {trunkVariants,relayVariants,selectIncidentVariant,variantTopology,variantHelp} from './dist/incident-variants.js';
+assert.equal(selectIncidentVariant('INC-05',1,()=>0),undefined);
+assert.equal(selectIncidentVariant('INC-07',undefined,()=>0),undefined);
+assert.equal(selectIncidentVariant('INC-04',1,()=>0),vlanVariants[0].id);
+assert.equal(selectIncidentVariant('INC-05',2,()=>0.99),trunkVariants[2].id);
+assert.equal(selectIncidentVariant('INC-07',2,()=>0),relayVariants[0].id);
+assert.equal(selectIncidentVariant('INC-01',2,()=>0),undefined);
+const variantFixtures=JSON.parse(readVariantFixture(new URL('./dist/scenarios.json',import.meta.url),'utf8'));
+for(const [id,rows] of [['INC-05',trunkVariants],['INC-07',relayVariants]]){
+ const base=variantFixtures.find(x=>x.id===id);
+ for(const v of rows){
+  const l=variantFor(base,v.id);
+  assert.equal(l.id,id);assert.equal(l.tests.length,base.tests.length);
+  assert.notEqual(l.fix,base.fix);assert(variantCauseMatches(l,l.cause));assert(!variantCauseMatches(l,base.cause));
+  assert(variantTopology(l).length>20);assert(variantHelp(l).toLowerCase().includes(l.cmd.toLowerCase()));
+  assert.equal(vlanVariantObservation(l,'show running-config',true).includes(id==='INC-05'?'allowed vlan '+v.good+','+v.other:v.server),true);
+  assert.equal(variantFor(base,v.id).fix,l.fix);
+  if(id==='INC-05'){assert(l.bad.endsWith(String(v.other)));assert(l.good.endsWith(v.good+','+v.other));}
+  else {assert(l.good.includes('ip helper-address '+v.server));assert(l.bad.includes('not configured'));assert(vlanVariantObservation(l,'show ip route',false).includes(v.server.split('.').slice(0,3).join('.')));}
+ }
+}
+console.log('PASS: versioned Trunk and DHCP Relay variants, policy compatibility, CLI/help consistency');
