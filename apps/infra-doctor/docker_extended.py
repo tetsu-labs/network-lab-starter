@@ -78,7 +78,8 @@ def network(probe):
         for name, row in nets.items():
             if not isinstance(row,dict):
                 raise ValueError("invalid attachment")
-            selected = {"name":name}
+            network_id = row.get("NetworkID")
+            selected = {"name":name,"network_id":network_id if isinstance(network_id,str) and ID.fullmatch(network_id) else None}
             for key in ("IPAddress","GlobalIPv6Address","Gateway","IPv6Gateway"):
                 value = row.get(key) or ""
                 selected[key] = str(ipaddress.ip_address(value)) if value else None

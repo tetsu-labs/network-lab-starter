@@ -16,6 +16,7 @@ from diagnosis_rules import validate_host, resolve_host, dns_check, bind_conflic
 from docker_diagnostics import diagnose_docker
 from docker_extended import extend_docker
 from docker_evidence import add_evidence
+from docker_correlation import topology, runbook
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -93,6 +94,7 @@ def main():
     dock=sub.add_parser("docker"); dock.add_argument("--limit",type=int,default=10); dock.add_argument("--extended",action="store_true")
     dock.add_argument("--log-summary",action="store_true"); dock.add_argument("--storage",action="store_true")
     dock.add_argument("--tail",type=int,default=100)
+    dock.add_argument("--topology",action="store_true"); dock.add_argument("--runbook",action="store_true")
     a=p.parse_args()
     if a.mode=="diagnose":
         if not 1<=a.port<=65535: p.error("invalid port")
@@ -124,9 +126,11 @@ def main():
             kind=environment()
             docker_command=lambda args: command(args,env=docker_env)
             result=diagnose_docker(kind,docker_command,a.limit)
-            if a.extended: result=extend_docker(result,kind,docker_command)
+            if a.extended or a.topology: result=extend_docker(result,kind,docker_command)
             if a.log_summary or a.storage:
                 result=add_evidence(result,kind,docker_command,logs=a.log_summary,storage=a.storage,tail=a.tail)
+            if a.topology: result["topology"]=topology(result)
+            if a.runbook: result["runbook"]=runbook(result)
         except ValueError as exc: p.error(str(exc))
     else: result=labs()
     # Preserve Unicode in redirected output as well as on Windows consoles.
