@@ -24,3 +24,15 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: python -m unittest discover -s apps/infra-doctor -v
       - run: python apps/infra-doctor/doctor.py labs
+  docker-live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      INFRA_DOCTOR_LIVE_TEST: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run isolated live Docker smoke test
+        run: python apps/infra-doctor/docker_live_smoke.py
