@@ -1,6 +1,7 @@
 """Import a File Bridge RC31/RC32 diagnostics snapshot as historical evidence."""
 import ipaddress
 import json
+import re
 from datetime import datetime
 
 
@@ -25,9 +26,12 @@ def _snapshot(data):
     timestamp = data["time"]
     if not isinstance(timestamp, str):
         raise ValueError("invalid snapshot timestamp")
-    observed_at = datetime.fromisoformat(timestamp.replace("Z", "+00:00"))
-    if observed_at.utcoffset() is None or data["scheme"] not in ("http", "https"):
+    parts = re.fullmatch(r"(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})(?:\.\d{1,9})?(Z|[+-]\d{2}:\d{2})",
+                         timestamp, flags=re.ASCII)
+    if parts is None or data["scheme"] not in ("http", "https"):
         raise ValueError("invalid snapshot metadata")
+    # Validate the calendar and zone on Python 3.10 while preserving Go's nanosecond precision.
+    datetime.fromisoformat(parts[1] + parts[2].replace("Z", "+00:00"))
     if not isinstance(data["os"], str) or not isinstance(data["localTCP"], str):
         raise ValueError("invalid server metadata")
     if not isinstance(data["interfaces"], list):

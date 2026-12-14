@@ -17,6 +17,7 @@ class FileBridgeTests(unittest.TestCase):
             path.write_text(json.dumps(body), encoding="utf-8-sig")
             result = import_diagnostics(path)
             self.assertEqual(result["source"], "imported-filebridge")
+            self.assertEqual(result["observed_at"], body["time"])
             self.assertEqual(result["local_tcp"], "OK")
             self.assertEqual(result["interfaces"], body["interfaces"])
             body["localTCP"] = "connection refused on private address"
