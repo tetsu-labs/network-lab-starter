@@ -1,0 +1,13 @@
+enable
+configure terminal
+hostname SW1
+interface range fa0/1 - 2
+ switchport mode access
+ switchport access vlan 1
+ no shutdown
+exit
+end
+show interfaces status
+show vlan brief
+show spanning-tree vlan 1
+show mac address-table
