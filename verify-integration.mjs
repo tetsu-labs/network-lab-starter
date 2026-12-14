@@ -49,3 +49,9 @@ for(const s of ['no switchport','channel-group 1 mode active','interface port-ch
 for(const html of [voiceVlanHtml(),l3ChannelHtml()])assert(html.includes('採点対象外'));
 assert.equal(labs.length,13);assert.equal(practiceOriginals.length,34);
 console.log('PASS: voice VLAN and L3 EtherChannel supplemental references');
+
+import {l2SecurityLab,l2SecurityHtml} from './dist/practice-supplement.js';
+assert.equal(l2SecurityLab.id,'SUP-5.7');assert.equal(l2SecurityLab.sections.length,9);
+for(const s of ['ip dhcp snooping vlan 10','ip dhcp snooping trust','no ip dhcp snooping trust','show ip dhcp snooping binding','ip arp inspection vlan 10','show ip arp inspection statistics','192.168.10.200','no ip arp inspection vlan 10'])assert(l2SecurityHtml().includes(s));
+assert(l2SecurityHtml().includes('採点対象外'));assert.equal(labs.length,13);assert.equal(practiceOriginals.length,34);
+console.log('PASS: DHCP snooping and DAI supplemental reference');
