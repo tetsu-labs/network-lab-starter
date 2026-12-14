@@ -1,0 +1,145 @@
+{
+  "lab": 4,
+  "baseline": "cbe3c03e279cd5282aa9b1bb75b3b379b51c65c2",
+  "source": "dist/practice-manual.js / original Lab 4",
+  "vlan": 1,
+  "root": "SW1",
+  "bridges": {
+    "SW1": {
+      "priority": 24576,
+      "mac": "02:00:00:00:00:01"
+    },
+    "SW2": {
+      "priority": 32768,
+      "mac": "02:00:00:00:00:02"
+    },
+    "SW3": {
+      "priority": 32768,
+      "mac": "02:00:00:00:00:03"
+    }
+  },
+  "links": [
+    {
+      "id": "L12",
+      "a": "SW1",
+      "ap": "Gi0/1",
+      "b": "SW2",
+      "bp": "Gi0/1",
+      "cost": 4
+    },
+    {
+      "id": "L23",
+      "a": "SW2",
+      "ap": "Gi0/2",
+      "b": "SW3",
+      "bp": "Gi0/1",
+      "cost": 4
+    },
+    {
+      "id": "L31",
+      "a": "SW3",
+      "ap": "Gi0/2",
+      "b": "SW1",
+      "bp": "Gi0/2",
+      "cost": 4
+    }
+  ],
+  "pcs": {
+    "PC0": {
+      "sw": "SW1",
+      "port": "Fa0/1",
+      "ip": "192.168.1.10/24"
+    },
+    "PC1": {
+      "sw": "SW3",
+      "port": "Fa0/1",
+      "ip": "192.168.1.20/24"
+    }
+  },
+  "cases": [
+    {
+      "id": "N01",
+      "phase": "normal",
+      "action": "show interfaces status / show vlan brief",
+      "expected": "全リンク正常、VLAN1"
+    },
+    {
+      "id": "N02",
+      "phase": "normal",
+      "action": "全SW show spanning-tree vlan 1",
+      "expected": "Root IDがSW1で一致、モード・BIDを記録"
+    },
+    {
+      "id": "N03",
+      "phase": "normal",
+      "action": "SW1 show spanning-tree vlan 1",
+      "expected": "SW1の両スイッチ間ポートDesignated FWD"
+    },
+    {
+      "id": "N04",
+      "phase": "normal",
+      "action": "SW2/SW3 show spanning-tree vlan 1",
+      "expected": "等コストなら各SWのSW1直結ポートがRoot FWD"
+    },
+    {
+      "id": "N05",
+      "phase": "normal",
+      "action": "SW2—SW3間の両端role/state確認",
+      "expected": "一方Designated FWD、他方Alternate BLK/discarding。実BIDに依存"
+    },
+    {
+      "id": "N06",
+      "phase": "normal",
+      "action": "PC0↔PC1 ping",
+      "expected": "収束後両方向成功"
+    },
+    {
+      "id": "F01",
+      "phase": "fault",
+      "action": "SW3の実Root Port特定、shutdown",
+      "expected": "対象ポート管理停止。実際のポート名を記録"
+    },
+    {
+      "id": "F02",
+      "phase": "fault",
+      "action": "全SW show spanning-tree vlan 1",
+      "expected": "収束後、SW3はSW2経由Root Port、SW1がRootを維持"
+    },
+    {
+      "id": "F03",
+      "phase": "fault",
+      "action": "PC0↔PC1 ping再試験",
+      "expected": "収束後両方向成功"
+    },
+    {
+      "id": "F04",
+      "phase": "fault",
+      "action": "連続pingまたは時刻付き反復試験",
+      "expected": "停止・復帰の実測時間を記録、固定秒数を合格条件としない"
+    },
+    {
+      "id": "R01",
+      "phase": "restored",
+      "action": "遮断したポート no shutdown",
+      "expected": "物理リンク復元"
+    },
+    {
+      "id": "R02",
+      "phase": "restored",
+      "action": "全SW show spanning-tree vlan 1",
+      "expected": "収束後SW1 Root、元の等コスト経路と代替ポート復元"
+    },
+    {
+      "id": "R03",
+      "phase": "restored",
+      "action": "PC0↔PC1 ping",
+      "expected": "両方向成功"
+    },
+    {
+      "id": "R04",
+      "phase": "restored",
+      "action": "全SW show interfaces status / show spanning-tree vlan 1",
+      "expected": "全リンク正常、ループのない転送木、意図しない設定変更なし"
+    }
+  ]
+}
