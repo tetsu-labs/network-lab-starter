@@ -1,0 +1,104 @@
+{
+  "lab": 1,
+  "source": "dist/practice-manual.js / original Lab 1",
+  "baseline": "64a0f25b4d920db978f0ad17aa098be20f28fead",
+  "devices": {
+    "PC0": {
+      "ipv4": "192.168.1.10/24",
+      "port": "Fa0/1",
+      "gateway": null
+    },
+    "PC1": {
+      "ipv4": "192.168.1.20/24",
+      "port": "Fa0/2",
+      "gateway": null
+    },
+    "PC2": {
+      "ipv4": "192.168.1.30/24",
+      "port": "Fa0/3",
+      "gateway": null,
+      "optional": true
+    }
+  },
+  "vlan": 1,
+  "cases": [
+    {
+      "id": "N01",
+      "phase": "normal",
+      "action": "SW1 show interfaces status / show vlan brief",
+      "expected": "Fa0/1・2 connected、VLAN1、STP forwarding（収束後）"
+    },
+    {
+      "id": "N02",
+      "phase": "normal",
+      "action": "ping前のPC0 arp -a / SW1 show mac address-table",
+      "expected": "実際の初期状態を記録。空テーブルとは限らない"
+    },
+    {
+      "id": "N03",
+      "phase": "normal",
+      "action": "新規PCまたは対応時ARP消去後、Simulation ModeでPC0→PC1 ping",
+      "expected": "ARP Requestは宛先FF:FF:FF:FF:FF:FF、Reply後ICMPユニキャスト"
+    },
+    {
+      "id": "N04",
+      "phase": "normal",
+      "action": "PC0 ping 192.168.1.20（収束・ARP後再試験）",
+      "expected": "成功"
+    },
+    {
+      "id": "N05",
+      "phase": "normal",
+      "action": "SW1 show mac address-table dynamic（未対応なら通常表示）",
+      "expected": "PC0 MAC→Fa0/1、PC1 MAC→Fa0/2、VLAN1"
+    },
+    {
+      "id": "N06",
+      "phase": "normal",
+      "action": "PC0 arp -a",
+      "expected": "192.168.1.20とPC1の実MACが対応"
+    },
+    {
+      "id": "E01",
+      "phase": "extension",
+      "action": "PC2をFa0/3に追加、PC0→PC1 ping後の既知ユニキャストをSimulationで観察",
+      "expected": "ICMP要求がSWからFa0/2のみに転送される"
+    },
+    {
+      "id": "E02",
+      "phase": "extension",
+      "action": "PC0のARPキャッシュを保持したままSWのdynamic MAC表をclearし、PC1宛の最初のICMP要求を観察",
+      "expected": "ARPが再発せず宛先MAC未学習ならFa0/2・3へ未知ユニキャストFlood。条件不成立・非対応なら未実行/未対応"
+    },
+    {
+      "id": "E03",
+      "phase": "extension",
+      "action": "PC1応答後のshow mac address-tableと次のICMP要求を観察",
+      "expected": "PC1 MAC再学習後はFa0/2のみ。ARP再実行が介在した場合はE02の代替成功扱いにしない"
+    },
+    {
+      "id": "F01",
+      "phase": "fault",
+      "action": "SW1 Fa0/2 shutdown; show interfaces status",
+      "expected": "管理停止・disabled"
+    },
+    {
+      "id": "F02",
+      "phase": "fault",
+      "action": "PC0 ping 192.168.1.20",
+      "expected": "失敗"
+    },
+    {
+      "id": "R01",
+      "phase": "recovery",
+      "action": "SW1 Fa0/2 no shutdown; STP収束を待つ",
+      "expected": "connected / forwardingに復帰"
+    },
+    {
+      "id": "R02",
+      "phase": "recovery",
+      "action": "PC0→PC1 ping、PC1→PC0 ping、MAC表確認",
+      "expected": "両方向成功、送信元MAC再学習"
+    }
+  ]
+}
