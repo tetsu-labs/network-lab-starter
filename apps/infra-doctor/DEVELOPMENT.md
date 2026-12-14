@@ -10,7 +10,7 @@ Base branch `infra-doctor-v01`, verified baseline `ed74b34f212e41ba7d8a003e59b5c
 | 4. Docker diagnostics | Implemented. Full regression 37/37 on Windows. Local Engine unavailable to the execution environment. Running Engine on Linux/WSL and Docker Desktop on Windows pending. |
 | 5. FileBridge compatibility/integration | Offline diagnostics import implemented. Synthetic payload tests and full regression 39/39 on Windows. Real File Bridge Windows snapshot import pending. |
 | 6. Integrated GUI | Tk desktop UI implemented, with background execution of existing diagnostics. Full regression 41/41 on Windows. Tk root starts on Windows; interactive desktop acceptance pending. |
-| 7. SQLite incident management | Pending stage 6. |
+| 7. SQLite incident management | Explicit CLI record, list, show and status history implemented. Full regression 43/43 on Windows, including SQLite persistence and idempotent retries. |
 | 8. Cisco diagnostics | Pending stage 7. |
 | 9. AWS diagnostics | Pending stage 8. |
 | 10. EXE and distribution testing | Pending stage 9. |

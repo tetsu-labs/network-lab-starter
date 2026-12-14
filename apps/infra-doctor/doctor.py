@@ -4,6 +4,7 @@ import json
 import platform
 import socket
 import shutil
+import sqlite3
 import subprocess
 import sys
 from pathlib import Path
@@ -14,6 +15,7 @@ from network_checks import gateway_checks, local_port
 from dns_checks import dns_config
 from docker_checks import docker_status
 from filebridge import import_diagnostics
+import incidents
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -86,6 +88,15 @@ def main():
     sub.add_parser("gui")
     bridge = sub.add_parser("filebridge")
     bridge.add_argument("file", type=Path)
+    incident = sub.add_parser("incidents")
+    incident.add_argument("--db", required=True, type=Path)
+    incident_actions = incident.add_subparsers(dest="incident_action", required=True)
+    incident_actions.add_parser("list")
+    incident_actions.add_parser("record").add_argument("file", type=Path)
+    incident_actions.add_parser("show").add_argument("id", type=int)
+    change = incident_actions.add_parser("set-status")
+    change.add_argument("id", type=int)
+    change.add_argument("status", choices=incidents.STATES)
     sub.add_parser("gateways")
     lp=sub.add_parser("local-port"); lp.add_argument("port",type=int)
     peer=sub.add_parser("peer"); peer.add_argument("host"); peer.add_argument("--port",type=int,required=True)
@@ -112,6 +123,18 @@ def main():
         try:
             result = import_diagnostics(a.file)
         except (OSError, ValueError) as exc:
+            p.error(str(exc))
+    elif a.mode=="incidents":
+        try:
+            if a.incident_action == "list":
+                result = incidents.read(a.db)
+            elif a.incident_action == "show":
+                result = incidents.read(a.db, a.id)
+            elif a.incident_action == "record":
+                result = incidents.record(a.db, analyze(a.file))
+            else:
+                result = incidents.set_status(a.db, a.id, a.status)
+        except (OSError, ValueError, sqlite3.Error) as exc:
             p.error(str(exc))
     elif a.mode=="gateways": result=gateway_checks(collect(command),command)
     elif a.mode=="local-port":

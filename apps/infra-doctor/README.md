@@ -40,3 +40,14 @@ See [development status](DEVELOPMENT.md) for regression results and pending real
 ## Desktop interface
 
 Run `python apps/infra-doctor/doctor.py gui` with Tkinter installed. Select a diagnostic, fill in the fields it requests, and run it to see the JSON evidence. Network probes run only when selected and started.
+
+## Incident records
+
+```
+python apps/infra-doctor/doctor.py incidents --db incidents.db record events.jsonl
+python apps/infra-doctor/doctor.py incidents --db incidents.db list
+python apps/infra-doctor/doctor.py incidents --db incidents.db show 1
+python apps/infra-doctor/doctor.py incidents --db incidents.db set-status 1 INVESTIGATING
+```
+
+The database is created on the first explicit record operation. Identical normalized logs reuse the same incident. Status changes are recorded with timestamps. Use `OPEN`, `INVESTIGATING`, or `RESOLVED`; resolution is an operator judgment. The database contains private log evidence, so store it in an access-controlled location.
