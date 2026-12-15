@@ -9,3 +9,5 @@ Access VLAN・Trunk allowed・静的経路・DHCP Relayの4原因から2件（6�
 4分野各200変種。OSPF network/wildcard・Router ID・passive LAN、名前付き拡張ACLの限定deny→permitとin方向、PATのinside/outside・標準ACL・overload・default route、DHCP pool・除外・gateway・DNSを評価する。ACLは指定の小文字名・シーケンス番号なしの限定構文で順序も検査する。既存topic 0/1の問題と採点は維持。モデルは実際のIOSや通信を実行せず、等価な設定・構文すべてを受理しない。新しいtopic ID 2–5の履歴を従来のbuildAttemptsへ追加する。
 ## 複数機器の統合構築
 2拠点、3拠点直列、3拠点三角形の各40変種。2911のGi0/0をLAN、Gi0/1・2をtransitに使用する。機器ごとのIP、/30 transit、Router ID、OSPF Area 0、network、LAN passiveを要件照合。全機器合格を要求し、グラフ上の到達性は保守的な推定のみで実際のOSPF隣接や疎通を測定しない。トポロジーは3種類のテンプレート選択であり任意グラフ生成ではない。履歴はlearningPilot.topologyAttemptsへ追加。Packet Tracerで別途構築・確認する。
+## 弱点分析・適応型学習
+知識5、単体構築6、複合障害、統合構築の13分類を対象に、直近5件の自力正答を集計する。優先度は100×(失敗件数+1)/(件数+2)を丸め、復習期限到来+25、未計測+10。未使用変種がない分類は推薦対象外。ヒント使用は自力正答に含めない。未達の採点項目を分類し、心理的な原因や実務能力は推定しない。推薦ボタンは既存の出題・採点を利用し、新規履歴スキーマを作らない。重みは経験的な初期値であり教育効果は未実証。
