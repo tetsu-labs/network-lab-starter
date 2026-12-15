@@ -1,0 +1,39 @@
+/* Responsive usability, no scoring or storage changes. */
+#learning-root,#learning-root .panel,#learning-root form,#learning-root label{min-width:0;max-width:100%}
+#learning-root .learning-table{max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain}
+#learning-root pre{max-width:100%;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;tab-size:2}
+#learning-root form input:not([type=checkbox]),#learning-root form select,#learning-root form textarea{display:block;width:100%;min-width:0;max-width:100%;margin:.5rem 0 1rem;border:1px solid #b7c8cf;border-radius:6px;padding:.7rem}
+#learning-root textarea{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;line-height:1.6}
+#learning-root .btn{margin:.2rem .15rem}
+#learning-root [data-cause]{width:20px;height:20px;vertical-align:middle;margin-right:.5rem}
+@media(max-width:800px){
+ aside{position:static;width:100%;padding:12px 14px}
+ .sidebottom{display:none}
+ .shell{margin:0;min-width:0}
+ main{width:100%;min-width:0;padding:18px 12px}
+ nav{display:flex;overflow-x:auto;max-width:100%;gap:6px;padding-bottom:4px}
+ nav button{flex:0 0 auto;min-height:44px;padding:10px}
+ nav button span{font-size:14px}
+ header{min-width:0;padding:0 12px}
+ header .slash{margin:0 5px}
+ .panel{min-width:0;padding:16px}
+ .hero{grid-template-columns:minmax(0,1fr)}
+ .herovisual{display:none}
+ .stats,.columns,.split,.labgrid{min-width:0}
+ .stats>* ,.columns>* ,.split>*{min-width:0}
+ .pagetitle,.sectionhead{flex-wrap:wrap}
+ .btn,button,.filter,.tabs button{min-height:44px;white-space:normal;overflow-wrap:anywhere}
+ #learning-root p,#learning-root label,#learning-root table{font-size:14px;line-height:1.6}
+ #learning-root p{overflow-wrap:anywhere;color:#526575}
+ #learning-root input:not([type=checkbox]),#learning-root textarea,#learning-root select,#practice-root textarea,#practice-root input:not([type=checkbox]),#aws-root input,#aws-root textarea,#aws-root select{font-size:16px;min-height:44px}
+ #learning-root textarea{min-height:200px}
+ #learning-root .learning-table table{min-width:520px}
+ #learning-root label:has([data-cause]){display:flex;min-height:44px;align-items:center;gap:8px}
+ #practice-root .training{grid-template-columns:minmax(0,1fr)}
+ #practice-root .training>*{min-width:0}
+ #practice-root .topology{flex-wrap:wrap;height:auto}
+ #practice-root .tablewrap,#practice-root .lablist{max-width:100%;min-width:0;overflow-x:auto}
+ #aws-root .row{flex-wrap:wrap;min-width:0}
+ dialog{width:calc(100% - 24px);max-width:100%;padding:16px}
+ #toast{width:max-content;max-width:calc(100% - 24px);overflow-wrap:anywhere}
+}
