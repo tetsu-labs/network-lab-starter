@@ -105,10 +105,17 @@ assert(!gradeCompound(cq,{...audited,events:auditEvents.filter(e=>e.type!=='appl
 assert(gradeCompound(cq,ca).independent); // legacy scoring stays compatible
 assert.throws(()=>validateLearning({schema:1,attempts:[],compoundAttempts:[{...audited,events:[{type:'apply',index:99}]}]}));
 import {remainingKnowledge} from './dist/learning-model.js';
-assert.equal(remainingKnowledge([],1).length,4);
-assert.equal(remainingKnowledge([{topic:1,variant:4}],1).length,3);
+assert.equal(remainingKnowledge([],1).length,100);
+assert.equal(remainingKnowledge([{topic:1,variant:4}],1).length,99);
 assert.equal(nextVariant([{topic:1,variant:4}],1,()=>0),1);
-assert.equal(analyzeLearning(emptyLearning()).find(r=>r.kind==='knowledge'&&r.topic===1).remaining,4);
+assert.equal(analyzeLearning(emptyLearning()).find(r=>r.kind==='knowledge'&&r.topic===1).remaining,100);
 const tr1=a('tr1',1,0,'practice','2026-10-01T00:00:00Z'),tr2=a('tr2',1,4,'review','2026-11-01T00:00:00Z');
 assert(retention([tr1,tr2],Date.parse(day)).totals.every(t=>t.n===0));
 console.log('PASS: versioned diagnostic event chronology, legacy score compatibility, unique knowledge prompts and retention');
+
+for(const t of [1,3]){const qs=Array.from({length:96},(_,i)=>question(t,200+i));assert.equal(new Set(qs.map(q=>q.prompt)).size,96);for(const q of qs){assert(grade(q,q.answers).every(Boolean));assert(!grade(q,['','']).some(Boolean));}assert.throws(()=>question(t,296));}
+assert.equal(question(3,224).answers[0],'sw-b');assert.equal(question(3,272).answers[0],'sw-b');assert.equal(question(3,248).answers[0],'sw-a');
+assert.equal(nextReview([p,{...r,mode:'practice',date:day},{...s,mode:'practice',date:day}],0),Date.parse('2026-12-02T00:00:00Z'));
+assert.equal(nextReview([p,{...r,date:'2026-12-01T12:00:00Z'}],0),Date.parse('2026-12-02T00:00:00Z'));
+assert.equal(mergeLearning(emptyLearning(),{schema:1,attempts:[a('new-vlan',1,295,'practice',day)]}).attempts.length,1);
+console.log('PASS: 192 new VLAN/STP variants, preserved legacy IDs, elapsed review schedule');
