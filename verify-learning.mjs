@@ -66,3 +66,14 @@ assert.equal(families.size,3);assert.equal(nextTopology([{variant:0}],()=>0),1);
 const tq=topologyQuestion(2),ta={id:'topo',variant:2,hint:false,configs:topologySolutions(tq),date:day,seconds:10},tv={schema:1,attempts:[],topologyAttempts:[ta]};
 assert.equal(mergeLearning(tv,tv).topologyAttempts.length,1);assert.throws(()=>mergeLearning(tv,{...tv,topologyAttempts:[{...ta,hint:true}]}));assert.throws(()=>validateLearning({...tv,topologyAttempts:[{...ta,configs:{}}]}));
 console.log('PASS: 120 topology variants, three graph families, all-device checks, address/port uniqueness, wrong area, history');
+
+import {classify,analyzeLearning,recommendLearning} from './dist/learning-adaptive-model.js';
+const blank={schema:1,attempts:[]},rows=analyzeLearning(blank,Date.parse(day));assert.equal(rows.length,13);assert(rows.every(r=>r.rate===null&&r.n===0));assert(recommendLearning(blank));
+const weak={...x,answers:['wrong','wrong'],hint:true};assert.equal(classify('knowledge',weak).errors.length,3);
+const weakData={schema:1,attempts:[weak]};const w=analyzeLearning(weakData,Date.parse(day)).find(r=>r.kind==='knowledge'&&r.topic===weak.topic);assert.equal(w.rate,0);assert.equal(w.remaining,199);
+const correctData={schema:1,attempts:[x]};assert.equal(analyzeLearning(correctData,Date.parse(day)).find(r=>r.kind==='knowledge'&&r.topic===0).rate,100);
+assert(classify('build',{...ba,config:''}).errors.length>0);assert(classify('compound',{...ca,retests:[]}).errors.includes('回帰試験不足'));assert(classify('topology',{...ta,configs:{}}).errors.length>0);
+const overdue=analyzeLearning({schema:1,attempts:[p]},Date.parse('2026-12-03T00:00:00Z')).find(r=>r.kind==='knowledge'&&r.topic===0);assert(overdue.overdue);assert.equal(overdue.reason,'復習期限到来');
+const exhausted={schema:1,attempts:Array.from({length:200},(_,i)=>({...x,id:'ex-'+i,variant:i}))};assert.equal(analyzeLearning(exhausted).find(r=>r.kind==='knowledge'&&r.topic===0).remaining,0);assert.notEqual(recommendLearning(exhausted).priority,-1);
+const snapshot=JSON.stringify(weakData);analyzeLearning(weakData);assert.equal(JSON.stringify(weakData),snapshot);
+console.log('PASS: adaptive 13-domain analysis, observed error groups, unmeasured vs failed, due reviews, exhaustion and immutability');
