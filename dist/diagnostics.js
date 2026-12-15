@@ -1,7 +1,9 @@
+import {assertSafeTree,parseBackup} from './backup-security.js';
 // InfraDoctor output remains observation evidence; it never changes exam scores.
 const object=x=>x&&typeof x==='object'&&!Array.isArray(x);
 const str=x=>typeof x==='string'&&x.length<=40000;
 export function validateDiagnostic(raw){
+ assertSafeTree(raw);
  if(!object(raw))throw Error('InfraDoctorのJSONを選択してください');
  if(raw.source==='live-local'){
   if(!str(raw.target)||!Number.isInteger(raw.port)||raw.port<1||raw.port>65535||!str(raw.platform)||!str(raw.guidance))throw Error('ローカル診断の項目が不正です');
@@ -26,6 +28,6 @@ export function createDiagnostics(state,save,toast,{esc,labs,download,openLab}){
  root.querySelectorAll('[data-diagnostic-export]').forEach(el=>el.onclick=()=>download(el.dataset.diagnosticExport+'.json',JSON.stringify(rows.find(x=>x.id===el.dataset.diagnosticExport).raw,null,2),'application/json'));
  root.querySelectorAll('[data-diagnostic-delete]').forEach(el=>el.onclick=()=>{if(!confirm('この診断ログを削除しますか？実技記録は保持します。'))return;const before=state.diagnostics;state.diagnostics=rows.filter(x=>x.id!==el.dataset.diagnosticDelete);if(!save())state.diagnostics=before;render(root)});
  }
- function mount(root){render(root);root.querySelector('#diagnostic-import').onchange=async e=>{try{const f=e.target.files[0];if(!f)return;if(f.size>500000)throw Error('1件500KB以下にしてください');const before=state.diagnostics;const next=await prepareDiagnostic(before||[],JSON.parse(await f.text()));state.diagnostics=next;if(!save()){state.diagnostics=before;throw Error('保存できません。既存ログは保持しました')}render(root);toast('診断ログを保存しました。原因・復旧の確認は別途必要です。')}catch(err){toast(err.message)}e.target.value=''}}
+ function mount(root){render(root);root.querySelector('#diagnostic-import').onchange=async e=>{try{const f=e.target.files[0];if(!f)return;if(f.size>500000)throw Error('1件500KB以下にしてください');const before=state.diagnostics;const next=await prepareDiagnostic(before||[],parseBackup(await f.text()));state.diagnostics=next;if(!save()){state.diagnostics=before;throw Error('保存できません。既存ログは保持しました')}render(root);toast('診断ログを保存しました。原因・復旧の確認は別途必要です。')}catch(err){toast(err.message)}e.target.value=''}}
  return {shell,mount};
 }
