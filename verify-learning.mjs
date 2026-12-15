@@ -94,3 +94,21 @@ console.log('PASS: delayed retention buckets, unseen reviews, successful anchors
 
 // Incomplete commands must never throw or be accepted.
 const malformedACL=buildQuestion(3,0);for(const line of ['ip access-list extended','ip access-group','ip access-list extended   ','ip access-group in','ip access-group WEB in']){assert.equal(gradeBuild(malformedACL,line).passed,false);}
+
+// Audit v2: a repair cannot substitute for pre-change observation; only final successful tests count.
+const auditEvents=[...cq.pair.map(key=>({type:'observe',key})),...ca.actions.map((_,index)=>({type:'apply',index})),...ca.retests.map(key=>({type:'retest',key}))];
+const audited={...ca,auditVersion:2,events:auditEvents};
+assert(gradeCompound(cq,audited).independent);
+assert(!gradeCompound(cq,{...audited,events:[...auditEvents.filter(e=>e.type==='apply'),...auditEvents.filter(e=>e.type==='observe'),...auditEvents.filter(e=>e.type==='retest')]}).passed);
+assert(!gradeCompound(cq,{...audited,events:[...auditEvents.filter(e=>e.type!=='apply'),...auditEvents.filter(e=>e.type==='apply')]}).passed);
+assert(!gradeCompound(cq,{...audited,events:auditEvents.filter(e=>e.type!=='apply')}).passed);
+assert(gradeCompound(cq,ca).independent); // legacy scoring stays compatible
+assert.throws(()=>validateLearning({schema:1,attempts:[],compoundAttempts:[{...audited,events:[{type:'apply',index:99}]}]}));
+import {remainingKnowledge} from './dist/learning-model.js';
+assert.equal(remainingKnowledge([],1).length,4);
+assert.equal(remainingKnowledge([{topic:1,variant:4}],1).length,3);
+assert.equal(nextVariant([{topic:1,variant:4}],1,()=>0),1);
+assert.equal(analyzeLearning(emptyLearning()).find(r=>r.kind==='knowledge'&&r.topic===1).remaining,4);
+const tr1=a('tr1',1,0,'practice','2026-10-01T00:00:00Z'),tr2=a('tr2',1,4,'review','2026-11-01T00:00:00Z');
+assert(retention([tr1,tr2],Date.parse(day)).totals.every(t=>t.n===0));
+console.log('PASS: versioned diagnostic event chronology, legacy score compatibility, unique knowledge prompts and retention');

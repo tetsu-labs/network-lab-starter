@@ -33,8 +33,9 @@ export function gradeCompound(q,a){
  const diagnosed=Array.isArray(a.diagnosed)&&a.diagnosed.length===q.pair.length&&new Set(a.diagnosed).size===q.pair.length&&q.pair.every(k=>a.diagnosed.includes(k));
  const fixed=[],wrong=[];
  for(const f of a.actions||[]){const k=evaluateFix(q,f.device,f.context,f.command);if(k&&!fixed.includes(k))fixed.push(k);else wrong.push(f);}
- const observed=Array.isArray(a.observed)&&q.pair.every(k=>a.observed.includes(k));
- const retest=Array.isArray(a.retests)&&['local','remote','dhcp','management'].every(k=>a.retests.includes(k));
+ let observed=Array.isArray(a.observed)&&q.pair.every(k=>a.observed.includes(k));
+ let retest=Array.isArray(a.retests)&&['local','remote','dhcp','management'].every(k=>a.retests.includes(k));
+ if(a.auditVersion===2){const evidence=a.events||[],before=new Set(),repairs=new Set(),after=new Set();let valid=true,next=0;for(const e of evidence){if(e.type==='observe'){if(!repairs.has(e.key))before.add(e.key);}else if(e.type==='apply'){if(e.index!==next||next>=a.actions.length){valid=false;continue;}const f=a.actions[next++],k=evaluateFix(q,f.device,f.context,f.command);if(k)repairs.add(k);after.clear();}else if(e.type==='retest'){if(connectivity(q,[...repairs])[e.key]===true)after.add(e.key);}else valid=false;}observed=observed&&valid&&next===a.actions.length&&q.pair.every(k=>before.has(k));retest=retest&&valid&&next===a.actions.length&&['local','remote','dhcp','management'].every(k=>after.has(k));}
  const final=connectivity(q,fixed);
  const passed=diagnosed&&observed&&fixed.length===q.pair.length&&wrong.length===0&&retest&&Object.values(final).every(Boolean);
  return {diagnosed,observed,fixed,wrong,retest,final,passed,independent:passed&&!a.hint};
@@ -48,6 +49,8 @@ export function validateCompoundHistory(history){
  const ids=new Set(),str=(s,max)=>typeof s==='string'&&s.length<=max;
  for(const a of history){
  if(!a||!str(a.id,100)||!a.id||ids.has(a.id)||!Number.isInteger(a.variant)||a.variant<0||a.variant>=variantCount||typeof a.hint!=='boolean'||!Number.isFinite(Date.parse(a.date))||!Number.isFinite(a.seconds)||a.seconds<0||!Array.isArray(a.actions)||a.actions.length>20||a.actions.some(f=>!f||!str(f.device,20)||!str(f.context,100)||!str(f.command,300))||!Array.isArray(a.diagnosed)||a.diagnosed.length>4||a.diagnosed.some(k=>!faultKeys.includes(k))||!Array.isArray(a.observed)||a.observed.length>5||a.observed.some(k=>!observationKeys.includes(k))||!Array.isArray(a.retests)||a.retests.length>4||a.retests.some(k=>!['local','remote','dhcp','management'].includes(k)))throw Error('Invalid compound attempt');
+ if(a.auditVersion!==undefined&&a.auditVersion!==2)throw Error('Invalid audit version');
+ if(a.auditVersion===2&&(!Array.isArray(a.events)||a.events.length>200||a.events.some(e=>!e||!(e.type==='observe'&&observationKeys.includes(e.key)||e.type==='apply'&&Number.isInteger(e.index)&&e.index>=0&&e.index<a.actions.length||e.type==='retest'&&['local','remote','dhcp','management'].includes(e.key)))))throw Error('Invalid audit events');
  ids.add(a.id);
  }return history;
 }

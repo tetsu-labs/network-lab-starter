@@ -1,4 +1,4 @@
-import {topics,question,grade,nextReview} from './learning-model.js';
+import {topics,question,grade,nextReview,remainingKnowledge} from './learning-model.js';
 import {buildTopics,buildQuestion,gradeBuild} from './learning-build-model.js';
 import {scenario,gradeCompound,variantCount} from './learning-compound-model.js';
 import {topologyQuestion,gradeTopology,topologyCount} from './learning-topology-model.js';
@@ -39,7 +39,7 @@ export function analyzeLearning(data,now=Date.now()){
  const recent=all.slice(-5),results=recent.map(a=>classify(d.kind,a)),n=results.length,good=results.filter(r=>r.independent).length;
  const errorCounts=new Map();for(const r of results)for(const e of r.errors)errorCounts.set(e,(errorCounts.get(e)||0)+1);
  const errors=[...errorCounts].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
- const remaining=d.limit-new Set(all.map(a=>a.variant)).size;
+ const remaining=d.kind==='knowledge'?remainingKnowledge(all,d.topic).length:d.limit-new Set(all.map(a=>a.variant)).size;
  const due=d.kind==='knowledge'?nextReview(data.attempts||[],d.topic):null;
  const overdue=due!==null&&due<=now;
  // Smoothed recent failure ratio; unmeasured is distinct from failure.
