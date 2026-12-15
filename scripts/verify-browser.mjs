@@ -27,6 +27,7 @@ try{
  const state=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('netlab.v1')));
  await page.goto(url+'#learning');
  await page.locator('#learning-adaptive').waitFor();
+ assert.match(await page.locator('#learning-curriculum').innerText(),/0\/6段階/);
  await page.locator('[data-mode="baseline"][data-topic="0"]').click();
  assert.equal(await page.locator('#learning-hint').count(),0);
  const q=question(0,0);
