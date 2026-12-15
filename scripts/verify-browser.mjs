@@ -79,6 +79,17 @@ try{
  await page.locator('#restore').setInputFiles({name:'conflict.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(conflict))});await page.waitForFunction(()=>document.querySelector('#toast').textContent.includes('正しいNETLAB'));assert.deepEqual(await state(),beforeInvalid);
  const hostile=structuredClone(beforeInvalid);hostile.records.push({id:'x" onclick="window.injected=1',labId:'INC-01',title:'test',cat:'OSPF',mode:'模擬演習',finished:new Date().toISOString(),passed:true,seconds:1,hints:0,commands:[],checks:[]});await page.locator('#toast').evaluate(e=>e.textContent='');await page.locator('#restore').setInputFiles({name:'hostile.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(hostile))});await page.waitForFunction(()=>document.querySelector('#toast').textContent.includes('正しいNETLAB'));assert.deepEqual(await state(),beforeInvalid);assert.equal(await page.evaluate(()=>window.injected),undefined);
  await page.setViewportSize({width:393,height:852});await page.locator('nav [data-page="learning"]').click();await page.locator('#learning-adaptive').waitFor();assert(await page.locator('#adaptive-start').isVisible());
+ const mobile=await browser.newPage({viewport:{width:393,height:852},isMobile:true,hasTouch:true,deviceScaleFactor:2});const mobileErrors=[];mobile.on('pageerror',e=>mobileErrors.push(e.message));await mobile.addInitScript(()=>{Math.random=()=>0;});
+ await mobile.goto(url+'#learning');await mobile.locator('#learning-adaptive').waitFor();
+ const noOverflow=async()=>assert(await mobile.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'page-level horizontal overflow');
+ await noOverflow();
+ await mobile.locator('[data-build="2"]').tap();const editor=mobile.locator('#learning-build textarea');assert.equal(await editor.getAttribute('autocapitalize'),'off');assert.equal(await editor.evaluate(e=>parseFloat(getComputedStyle(e).fontSize)),16);
+ assert((await mobile.locator('#learning-build form button.primary').boundingBox()).height>=44);
+ await editor.fill(buildSolution(buildQuestion(2,0)));await mobile.locator('#learning-build form button.primary').tap();assert.match(await mobile.locator('#build-work h3').textContent(),/自力正答/);await noOverflow();
+ await mobile.setViewportSize({width:320,height:740});await noOverflow();
+ await mobile.locator('nav [data-page="practice"]').tap();await mobile.locator('#practice-root').waitFor();await noOverflow();
+ await mobile.locator('nav [data-page="aws"]').tap();await mobile.locator('#aws-root').waitFor();await noOverflow();
+ assert.deepEqual(mobileErrors,[]);await mobile.close();
  assert.deepEqual(errors,[]);
  console.log('PASS: Chromium real DOM learning flows, all four training modes, reload, quota failure and backup deduplication');
 }finally{await browser.close();await new Promise(r=>server.close(r));}
