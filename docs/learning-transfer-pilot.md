@@ -5,3 +5,5 @@
 VLAN/Trunkと静的経路を各200変種。モード遷移、VLAN作成、ポート設定、IP/マスク、経路、余分な設定を検査する限定パーサー。新規機器のグローバル設定モードから開始する。実IOSを解析・実行しないため、等価な設定すべては受理しない。履歴はlearningPilot.buildAttemptsに追加し従来の形式を維持。既存10障害の実技採点と混ぜない。未提出Configはタブ内のみ。
 ## 複合障害 pilot
 Access VLAN・Trunk allowed・静的経路・DHCP Relayの4原因から2件（6組×40設定値=240変種）。観測コマンド選択、原因選択、機器/コンテキスト/復旧コマンド、全4回帰試験を評価。最後の設定変更後に回帰試験を再実施する。未対応・不要・重複変更は失敗として記録するが模擬状態を変えない。実IOSの挙動ではない。固定IP試験端末・独立管理VLANはモデルの前提。回答の真正性・教育効果・Packet Tracer操作は未検証。既存ブラインド評価や実測合格には加算しない。履歴は既存learningPilot.compoundAttemptsに追加し、JSON復元で重複を排除する。
+## 追加の自力構築（OSPF・ACL・NAT・DHCP）
+4分野各200変種。OSPF network/wildcard・Router ID・passive LAN、名前付き拡張ACLの限定deny→permitとin方向、PATのinside/outside・標準ACL・overload・default route、DHCP pool・除外・gateway・DNSを評価する。ACLは指定の小文字名・シーケンス番号なしの限定構文で順序も検査する。既存topic 0/1の問題と採点は維持。モデルは実際のIOSや通信を実行せず、等価な設定・構文すべてを受理しない。新しいtopic ID 2–5の履歴を従来のbuildAttemptsへ追加する。
