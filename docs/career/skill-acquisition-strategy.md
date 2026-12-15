@@ -45,3 +45,17 @@ Tierは学習計画用の独自分類であり、公的な職種評価や実測�
 - 「月100円以下」は保証や予算上限にしない。実施前にリージョン、呼出回数、実行時間、保存量、ログ量、データ転送、無料枠適用を見積もり、実績と比較する。NAT Gateway等の時間課金リソースは必要性を確認し、検証後に削除する。独自ドメインは最初のAPI課題の必須条件にしない。
 
 課題の追加先は既存NETLABのAWS訓練・サービス手順欄。新規アプリや別の実績管理表は作らない。原因を提示した練習は未知障害の評価に含めず、AWSの試行はNWの10件中8件の評価と分離する。
+
+
+## 6. AWSインフラ転職向けプログラミングの打ち切り基準（2026-12-15）
+
+既存のCCNA優先・応募並行・未知障害評価は変更しない。以下は学習範囲を限定するための個人用目標であり、採用要件の保証ではない。
+
+- Pythonを主言語にする。ファイル/CSV/JSON/ログ、HTTP API、Boto3、例外処理、ログ出力、pytestを使い、小規模な運用ツールを自力で修正・検証できれば転職前の学習範囲として十分。Boto3はページ分割、権限不足、API失敗時の処理も確認する。
+- Bashは定型作業の自動化、HCLはTerraformのplan差分確認・構築・変更・再現、YAMLはCI設定を修正できる範囲を優先。SQLは基本CRUD/JOIN、PowerShellは必要なWindows運用に限定する。
+- JavaScript/TypeScript/Javaはコード読解と基本修正まで。Spring Boot等のフルスタック開発、Go、Kubernetesの本格学習は、応募先で必須でない限り就職後に回す。CDK採用案件ではTypeScriptまたはPythonを必要に応じて学ぶ。
+- AI利用は二段階に分ける。練習時はAI生成コードの差分を読み、変更理由、依存関係、権限、異常系、破壊的操作を確認して実行する。評価時はAIによる解答生成を止め、公式資料参照の条件を明記して、主要操作や小規模な改修を自力で再現する。AIが生成した成果物を本人の実装実績として扱わない。
+- 既存教材を再利用する。Python基礎は [Python_Project](https://github.com/tetsu-labs/Python_Project/tree/main/python-junior-manual)、診断コード読解・修正は [InfraDoctor](../../apps/infra-doctor)、AWS API/コスト管理は [AWS Cost Sentinel](https://github.com/tetsu-labs/aws-cost-sentinel)、NW実技はNETLAB。新規教材・アプリの開発は原則保留し、自分で操作・改修・検証する時間に振り替える。
+- 追加実技の最小課題：検証用AWS構成をTerraformで再現し、Python/Boto3でリソース一覧または監視情報を取得する読み取り専用CLIを改修する。正常系・権限不足等の異常系テスト、Git差分、構築/削除の記録を既存の証跡管理へ登録し、構成とコードの判断根拠を説明する。実環境の費用・権限を事前確認する。未実施を達成扱いにしない。
+
+参考（学習方法の比較元）: [Qiita記事1](https://qiita.com/mackeee-orange/items/afbed5ec3816d4af2e58)、[Qiita記事2](https://qiita.com/mamimami0709/items/fd6556707e4b924c65ab)。上記はAWS志望に合わせた独自の適用方針。固定60日・360時間等は習得保証がないため恒久基準には採用しない。
