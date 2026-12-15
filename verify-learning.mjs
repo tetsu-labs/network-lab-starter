@@ -50,3 +50,19 @@ for(let t=2;t<buildTopics.length;t++)for(let v=0;v<200;v++){
 assert.throws(()=>buildQuestion(6,0));
 assert.throws(()=>validateLearning({schema:1,attempts:[],buildAttempts:[{...ba,topic:6}]}));
 console.log('PASS: 800 advanced build variants, required commands, ACL rule order/direction, OSPF area, NAT roles, DHCP settings, legacy history');
+
+import {topologyCount,topologyQuestion,gradeTopology,topologySolutions,nextTopology} from './dist/learning-topology-model.js';
+const families=new Set();
+for(let id=0;id<topologyCount;id++){
+ const q=topologyQuestion(id),s=topologySolutions(q);families.add(q.family);
+ assert(gradeTopology(q,s).passed);assert(!gradeTopology(q,{}).passed);
+ const addresses=[...q.lans.map(l=>l.gateway),...q.lans.map(l=>l.host),...q.links.flatMap(l=>[l.aip,l.bip])];assert.equal(new Set(addresses).size,addresses.length);
+ const ports=q.links.flatMap(l=>[l.a+'/'+l.ap,l.b+'/'+l.bp]);assert.equal(new Set(ports).size,ports.length);
+ for(const n of q.names){assert(!gradeTopology(q,{...s,[n]:''}).passed);assert(!gradeTopology(q,{...s,[n]:s[n].replace(' area 0',' area 1')}).passed);}
+ assert(!gradeTopology(q,{...s,R9:'end'}).passed);
+ const a={id:'topology-'+id,variant:id,hint:false,configs:s,date:day,seconds:20};assert.equal(mergeLearning(emptyLearning(),{schema:1,attempts:[],topologyAttempts:[a]}).topologyAttempts.length,1);
+}
+assert.equal(families.size,3);assert.equal(nextTopology([{variant:0}],()=>0),1);assert.equal(nextTopology(Array.from({length:topologyCount},(_,i)=>({variant:i}))),null);
+const tq=topologyQuestion(2),ta={id:'topo',variant:2,hint:false,configs:topologySolutions(tq),date:day,seconds:10},tv={schema:1,attempts:[],topologyAttempts:[ta]};
+assert.equal(mergeLearning(tv,tv).topologyAttempts.length,1);assert.throws(()=>mergeLearning(tv,{...tv,topologyAttempts:[{...ta,hint:true}]}));assert.throws(()=>validateLearning({...tv,topologyAttempts:[{...ta,configs:{}}]}));
+console.log('PASS: 120 topology variants, three graph families, all-device checks, address/port uniqueness, wrong area, history');
