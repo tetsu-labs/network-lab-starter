@@ -77,6 +77,7 @@ try{
  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('netlab.v1')).learningPilot.attempts.length===5);
  const beforeInvalid=await state();const conflict=structuredClone(imported);conflict.learningPilot.attempts[0].answers=['bad','bad'];
  await page.locator('#restore').setInputFiles({name:'conflict.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(conflict))});await page.waitForFunction(()=>document.querySelector('#toast').textContent.includes('正しいNETLAB'));assert.deepEqual(await state(),beforeInvalid);
+ const hostile=structuredClone(beforeInvalid);hostile.records.push({id:'x" onclick="window.injected=1',labId:'INC-01',title:'test',cat:'OSPF',mode:'模擬演習',finished:new Date().toISOString(),passed:true,seconds:1,hints:0,commands:[],checks:[]});await page.locator('#toast').evaluate(e=>e.textContent='');await page.locator('#restore').setInputFiles({name:'hostile.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(hostile))});await page.waitForFunction(()=>document.querySelector('#toast').textContent.includes('正しいNETLAB'));assert.deepEqual(await state(),beforeInvalid);assert.equal(await page.evaluate(()=>window.injected),undefined);
  await page.setViewportSize({width:393,height:852});await page.locator('nav [data-page="learning"]').click();await page.locator('#learning-adaptive').waitFor();assert(await page.locator('#adaptive-start').isVisible());
  assert.deepEqual(errors,[]);
  console.log('PASS: Chromium real DOM learning flows, all four training modes, reload, quota failure and backup deduplication');

@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {parseBackup,assertSafeTree,safeRecordId,attachmentBytes,verifyAttachment,validateRecordBackup,safeArchivePath} from './dist/backup-security.js';
+assert.throws(()=>parseBackup('{"__proto__":{"polluted":true}}'));assert.throws(()=>parseBackup('{"a":[{"constructor":{}}]}'));assert.equal({}.polluted,undefined);
+let deep={};for(let i=0;i<42;i++)deep={a:deep};assert.throws(()=>assertSafeTree(deep));
+assert(safeRecordId('aws-test-1'));for(const id of ['../x','a" onmouseover="x','a/b','__proto__','a\n'])assert(!safeRecordId(id));
+for(const p of ['../x','a/../b','/tmp/x','a\\b','C:/a','a//b'])assert(!safeArchivePath(p));assert(safeArchivePath('evidence/日本語.txt'));
+const bytes=new TextEncoder().encode('abc'),hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
+const a={name:'log.txt',size:3,hash,data:'data:text/plain;base64,YWJj'};assert.deepEqual(await verifyAttachment(a),bytes);
+for(const bad of [{...a,data:'javascript:alert(1)'},{...a,data:'data:text/html;base64,YWJj'},{...a,name:'../log.txt'},{...a,size:4},{...a,data:'data:text/plain;base64,!!!!'}])assert.throws(()=>attachmentBytes(bad));await assert.rejects(()=>verifyAttachment({...a,hash:'0'.repeat(64)}));
+const r={id:'record-1',labId:'INC-01',title:'<b>text</b>',cat:'OSPF',mode:'模擬演習',finished:'2026-12-01T00:00:00Z',passed:true,seconds:1,hints:0,commands:[],checks:[],portfolio:{attachments:[a]}};assert.equal((await validateRecordBackup([r],()=>true)).length,1);
+for(const bad of [{...r,id:'x" onclick="x'},{...r,hints:'1'},{...r,portfolio:{attachments:[{...a,data:'javascript:alert(1)'}]}},{...r,finished:3},{...r,commands:[null]}])await assert.rejects(()=>validateRecordBackup([bad],()=>true));await assert.rejects(()=>validateRecordBackup([r,r],()=>true));
+console.log('PASS: backup depth, keys, IDs, archive paths, attachment MIME/size/hash and record validation');
