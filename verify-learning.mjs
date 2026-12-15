@@ -112,3 +112,17 @@ assert.equal(analyzeLearning(emptyLearning()).find(r=>r.kind==='knowledge'&&r.to
 const tr1=a('tr1',1,0,'practice','2026-10-01T00:00:00Z'),tr2=a('tr2',1,4,'review','2026-11-01T00:00:00Z');
 assert(retention([tr1,tr2],Date.parse(day)).totals.every(t=>t.n===0));
 console.log('PASS: versioned diagnostic event chronology, legacy score compatibility, unique knowledge prompts and retention');
+
+// Audit v2: observation must precede each individual repair, not merely submission.
+for(let i=0;i<variantCount;i++){
+ const q=scenario(i),actions=q.pair.map(k=>q.fixes[k]),retests=['local','remote','dhcp','management'];
+ const a={auditVersion:2,diagnosed:q.pair,observed:q.pair,actions,retests,hint:false};
+ const tail=retests.map(key=>({type:'retest',key}));
+ const valid=[...q.pair.flatMap((key,index)=>[{type:'observe',key},{type:'apply',index}]),...tail];
+ assert(gradeCompound(q,{...a,events:valid}).passed);
+ const late=[{type:'apply',index:0},{type:'observe',key:q.pair[0]},{type:'observe',key:q.pair[1]},{type:'apply',index:1},...tail];
+ assert(!gradeCompound(q,{...a,events:late}).passed);
+ const early=[...q.pair.map(key=>({type:'observe',key})),...tail,{type:'apply',index:0},{type:'apply',index:1}];
+ assert(!gradeCompound(q,{...a,events:early}).passed);
+}
+console.log('PASS: per-fault observation-before-repair and post-change regression across 240 compound cases');
