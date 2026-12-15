@@ -91,3 +91,6 @@ assert(retention([{...anchor,hint:true},day1],Date.parse(day)).totals.every(t=>t
 assert(retention([anchor,day1],Date.parse('2026-10-01T12:00:00Z')).totals.every(t=>t.n===0));
 const kh=knowledgeHints(question(0,0),0),hs={hint:false};assert.equal(shownHints(hs,kh),'');assert.equal(revealHint(hs,kh),kh[0]);assert(hs.hint);assert.equal(revealHint(hs,kh),kh.slice(0,2).join('\n'));assert.equal(revealHint(hs,kh),kh.join('\n'));assert.equal(revealHint(hs,kh),kh.join('\n'));assert.equal(hs.hintLevel,3);assert.equal(buildHints(buildQuestion(2,0)).length,3);
 console.log('PASS: delayed retention buckets, unseen reviews, successful anchors, no same-day or future samples, progressive hints');
+
+// Incomplete commands must never throw or be accepted.
+const malformedACL=buildQuestion(3,0);for(const line of ['ip access-list extended','ip access-group','ip access-list extended   ','ip access-group in','ip access-group WEB in']){assert.equal(gradeBuild(malformedACL,line).passed,false);}
