@@ -77,3 +77,17 @@ const overdue=analyzeLearning({schema:1,attempts:[p]},Date.parse('2026-12-03T00:
 const exhausted={schema:1,attempts:Array.from({length:200},(_,i)=>({...x,id:'ex-'+i,variant:i}))};assert.equal(analyzeLearning(exhausted).find(r=>r.kind==='knowledge'&&r.topic===0).remaining,0);assert.notEqual(recommendLearning(exhausted).priority,-1);
 const snapshot=JSON.stringify(weakData);analyzeLearning(weakData);assert.equal(JSON.stringify(weakData),snapshot);
 console.log('PASS: adaptive 13-domain analysis, observed error groups, unmeasured vs failed, due reviews, exhaustion and immutability');
+
+import {retention,knowledgeHints,buildHints,revealHint,shownHints} from './dist/learning-retention-model.js';
+const anchor=a('ret0',0,0,'practice','2026-10-01T00:00:00Z');
+const day1=a('ret1',0,1,'review','2026-10-02T00:00:00Z');
+const day7=a('ret7',0,2,'review','2026-10-09T00:00:00Z');
+const day30=a('ret30',0,3,'review','2026-11-08T00:00:00Z',true);
+const ret=retention([day30,day7,anchor,day1],Date.parse(day));assert.deepEqual(ret.totals.map(t=>[t.n,t.rate]),[[1,100],[1,100],[1,0]]);
+assert(retention([],Date.parse(day)).totals.every(t=>t.rate===null));
+assert(retention([anchor,{...day1,date:'2026-10-01T23:59:00Z'}],Date.parse(day)).totals.every(t=>t.n===0));
+assert(retention([anchor,{...day1,variant:0}],Date.parse(day)).totals.every(t=>t.n===0));
+assert(retention([{...anchor,hint:true},day1],Date.parse(day)).totals.every(t=>t.n===0));
+assert(retention([anchor,day1],Date.parse('2026-10-01T12:00:00Z')).totals.every(t=>t.n===0));
+const kh=knowledgeHints(question(0,0),0),hs={hint:false};assert.equal(shownHints(hs,kh),'');assert.equal(revealHint(hs,kh),kh[0]);assert(hs.hint);assert.equal(revealHint(hs,kh),kh.slice(0,2).join('\n'));assert.equal(revealHint(hs,kh),kh.join('\n'));assert.equal(revealHint(hs,kh),kh.join('\n'));assert.equal(hs.hintLevel,3);assert.equal(buildHints(buildQuestion(2,0)).length,3);
+console.log('PASS: delayed retention buckets, unseen reviews, successful anchors, no same-day or future samples, progressive hints');
