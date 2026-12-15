@@ -19,13 +19,13 @@ const nonempty=x=>typeof x==='string'&&!!x.trim();
 function completePractice(a){const l=practiceLabs[a?.lab-1];return !!l&&Array.isArray(a.checks)&&a.checks.length===6&&a.checks.every(x=>x===true)&&Array.isArray(a.tests)&&a.tests.length===l.tests.length&&a.tests.every(t=>t?.result==='PASS'&&nonempty(t.actual))&&['initial','config','normal','symptom','cause','recovery','rollback','evidence'].every(k=>nonempty(a[k]))&&typeof a.unresolved==='string'&&!a.unresolved.trim();}
 export function curriculum(host,now=Date.now()){
  const d=host.learningPilot||{},ks=sorted(d.attempts||[],now),bs=sorted(d.buildAttempts||[],now),cs=sorted(d.compoundAttempts||[],now),ts=sorted(d.topologyAttempts||[],now),ps=sorted((host.records||[]).filter(r=>r.practice&&!r.aws).map(r=>r.practice),now);
- const knowledge=(ids)=>ids.filter(t=>{const xs=latestDistinct(ks.filter(a=>a.topic===t&&a.mode!=='baseline'),a=>question(t,a.variant).prompt,3);return xs.length===3&&xs.every(result);}).length;
+ const knowledge=(ids)=>ids.filter(t=>{const xs=latestDistinct(ks.filter(a=>a.topic===t&&['practice','review','post'].includes(a.mode)),a=>question(t,a.variant).prompt,3);return xs.length===3&&xs.every(result);}).length;
  const build=(ids)=>ids.filter(t=>{const xs=latestDistinct(bs.filter(a=>a.topic===t),a=>JSON.stringify(buildQuestion(t,a.variant).sections)+'|'+JSON.stringify(buildQuestion(t,a.variant).global),3);return xs.length===3&&xs.every(a=>!a.hint&&gradeBuild(buildQuestion(t,a.variant),a.config).passed);}).length;
  const labs=(ids)=>ids.filter(id=>completePractice(ps.filter(a=>a.lab===id).at(-1))).length;
  const recentCompound=latestDistinct(cs.filter(a=>a.auditVersion===2),a=>a.variant,5);
  const recentTopo=latestDistinct(ts,a=>topologyQuestion(a.variant).family,3);
  const baseline=topics.filter((_,t)=>ks.some(a=>a.topic===t&&a.mode==='baseline')).length;
- const post=topics.filter((_,t)=>{const b=ks.find(a=>a.topic===t&&a.mode==='baseline');if(!b)return false;const p=ks.find(a=>a.topic===t&&a.mode==='post'&&Date.parse(a.date)>Date.parse(b.date)&&question(t,a.variant).prompt!==question(t,b.variant).prompt&&ks.some(x=>x.topic===t&&x.mode==='practice'&&Date.parse(x.date)>Date.parse(b.date)&&Date.parse(x.date)<Date.parse(a.date)));return !!p&&result(p);}).length;
+ const post=topics.filter((_,t)=>{const b=ks.find(a=>a.topic===t&&a.mode==='baseline');if(!b)return false;const p=ks.filter(a=>a.topic===t&&a.mode==='post'&&Date.parse(a.date)>Date.parse(b.date)&&question(t,a.variant).prompt!==question(t,b.variant).prompt&&ks.some(x=>x.topic===t&&x.mode==='practice'&&Date.parse(x.date)>Date.parse(b.date)&&Date.parse(x.date)<Date.parse(a.date))).at(-1);return !!p&&result(p);}).length;
  const unseen=ps.filter(a=>a.unknown===true).slice(-10),solved=unseen.filter(a=>a.hints===0&&completePractice(a)).length;
  const delayed=retention(ks,now).totals.find(x=>x.days===30);
  const checks=[

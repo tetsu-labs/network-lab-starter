@@ -8,7 +8,7 @@ const blank=curriculum({},now);assert.equal(blank.completed,0);assert.equal(blan
 const attempts=Array.from({length:5},(_,topic)=>({topic,variant:0,mode:'baseline',answers:['',''],hint:false,date}));
 const host={learningPilot:{attempts},records:[]};assert.equal(curriculum(host,now).next,'foundation');
 const k=(topic,variant)=>({topic,variant,mode:'practice',answers:question(topic,variant).answers,hint:false,date});
-host.learningPilot.attempts.push(...[0,1,2,3].flatMap(t=>[1,2,3].map(v=>k(t,v))));
+host.learningPilot.attempts.push(...[0,1,2,3].flatMap(t=>(t===2?[4,8,12]:[1,2,3]).map(v=>k(t,v))));
 host.learningPilot.buildAttempts=[0,1].flatMap(topic=>[0,4,8].map(variant=>({topic,variant,config:buildSolution(buildQuestion(topic,variant)),hint:false,date})));
 const lab=id=>({lab:id,date,checks:Array(6).fill(true),tests:practiceLabs[id-1].tests.map(()=>({result:'PASS',actual:'observed'})),initial:'x',config:'x',normal:'x',symptom:'x',cause:'x',recovery:'x',rollback:'x',evidence:'x',unresolved:'',hints:0});
 host.records=[1,2,3,4,5].map(id=>({practice:lab(id),passed:false}));assert.equal(curriculum(host,now).next,'services');
@@ -18,3 +18,5 @@ assert.equal(curriculum({learningPilot:{attempts:attempts.map(a=>({...a,date:'20
 assert.equal(curriculum({records:[{passed:true,mode:'Packet Tracer実測'}]},now).stages[1].checks[2].done,0);
 const before=JSON.stringify(host);curriculum(host,now);assert.equal(JSON.stringify(host),before);
 console.log('PASS: curriculum gates, distinct questions, latest evidence, no false pass, future exclusion and no mutation');
+
+const retry={learningPilot:{attempts:[{...k(0,0),mode:'baseline',date:'2026-11-01T00:00:00Z'},{...k(0,1),date:'2026-11-02T00:00:00Z'},{...k(0,2),mode:'post',answers:['',''],date:'2026-11-03T00:00:00Z'},{...k(0,3),mode:'post',date:'2026-11-04T00:00:00Z'}]}};assert.equal(curriculum(retry,now).stages[4].checks[0].done,1);
