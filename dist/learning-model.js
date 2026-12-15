@@ -1,3 +1,4 @@
+import {buildTopics} from './learning-build-model.js';
 import {validateCompoundHistory} from './learning-compound-model.js';
 // Independent learning pilot. Scores measure structured reasoning, not real device operation.
 export const topics=['IPv4 subnet','VLAN / trunk','Static routing','STP','DHCP relay'];
@@ -18,7 +19,7 @@ export function validateLearning(v){
  if(!v||v.schema!==1||!Array.isArray(v.attempts)||v.attempts.length>5000)throw Error('Invalid learning backup');
  const ids=new Set();
  for(const a of v.attempts){if(!a||typeof a.id!=='string'||!a.id||ids.has(a.id)||!['baseline','practice','post','review'].includes(a.mode)||!Number.isInteger(a.topic)||a.topic<0||a.topic>=topics.length||!Number.isInteger(a.variant)||a.variant<0||a.variant>=200||!Array.isArray(a.answers)||a.answers.length!==2||a.answers.some(x=>typeof x!=='string'||x.length>500)||typeof a.hint!=='boolean'||!Number.isFinite(Date.parse(a.date))||!Number.isFinite(a.seconds)||a.seconds<0)throw Error('Invalid learning attempt');ids.add(a.id);}
- if(v.buildAttempts!==undefined){if(!Array.isArray(v.buildAttempts)||v.buildAttempts.length>5000)throw Error('Invalid build history');const seen=new Set();for(const a of v.buildAttempts){if(!a||typeof a.id!=='string'||!a.id||seen.has(a.id)||!Number.isInteger(a.topic)||a.topic<0||a.topic>=2||!Number.isInteger(a.variant)||a.variant<0||a.variant>=200||typeof a.config!=='string'||a.config.length>12000||typeof a.hint!=='boolean'||!Number.isFinite(Date.parse(a.date)))throw Error('Invalid build attempt');seen.add(a.id);}}
+ if(v.buildAttempts!==undefined){if(!Array.isArray(v.buildAttempts)||v.buildAttempts.length>5000)throw Error('Invalid build history');const seen=new Set();for(const a of v.buildAttempts){if(!a||typeof a.id!=='string'||!a.id||seen.has(a.id)||!Number.isInteger(a.topic)||a.topic<0||a.topic>=buildTopics.length||!Number.isInteger(a.variant)||a.variant<0||a.variant>=200||typeof a.config!=='string'||a.config.length>12000||typeof a.hint!=='boolean'||!Number.isFinite(Date.parse(a.date)))throw Error('Invalid build attempt');seen.add(a.id);}}
  if(v.compoundAttempts!==undefined)validateCompoundHistory(v.compoundAttempts);
  return v;
 }

@@ -23,3 +23,30 @@ for(let i=0;i<variantCount;i++){const q=scenario(i);pairs.add(q.pair.join(','));
 assert.equal(pairs.size,6);assert.equal(nextCompound([{variant:0}],()=>0),1);assert.equal(nextCompound(Array.from({length:variantCount},(_,i)=>({variant:i}))),null);
 const cq=scenario(0),ca={id:'c',variant:0,hint:false,diagnosed:cq.pair,actions:cq.pair.map(k=>cq.fixes[k]),observed:cq.pair,retests:['local','remote','dhcp','management'],date:day,seconds:10},cv={schema:1,attempts:[],compoundAttempts:[ca]};assert.equal(mergeLearning(cv,cv).compoundAttempts.length,1);assert.equal(mergeLearning(emptyLearning(),cv).compoundAttempts.length,1);assert.throws(()=>mergeLearning(cv,{...cv,compoundAttempts:[{...ca,hint:true}]}));assert.throws(()=>validateLearning({...cv,compoundAttempts:[{...ca,variant:999}]}));
 console.log('PASS: 240 compound variants, six fault pairs, partial repair, regression, observations, unsafe changes and backup');
+
+import {buildTopics} from './dist/learning-build-model.js';
+assert.equal(buildTopics.length,6);
+for(let t=2;t<buildTopics.length;t++)for(let v=0;v<200;v++){
+ const q=buildQuestion(t,v),s=buildSolution(q);
+ assert(gradeBuild(q,s).passed,'advanced '+t+'/'+v);
+ assert(!gradeBuild(q,'').passed);
+ assert(!gradeBuild(q,s+'\nshutdown').passed);
+ for(const cmd of [...Object.values(q.sections).flat(),...q.global]){
+  const lines=s.split('\n'),idx=lines.findIndex(x=>x.trim()===cmd);assert(idx>=0);
+  lines.splice(idx,1);assert(!gradeBuild(q,lines.join('\n')).passed,'missing '+cmd);
+ }
+ if(t===3){
+  const acl=q.ordered[0],rules=q.sections[acl],a=s.replace(' '+rules[0]+'\n '+rules[1],' '+rules[1]+'\n '+rules[0]);
+  assert(!gradeBuild(q,a).passed,'ACL order');
+  assert(!gradeBuild(q,s.replace(' in\n',' out\n')).passed);
+  assert(!gradeBuild(q,s.replace(acl,acl.toUpperCase())).passed);
+ }
+ if(t===2)assert(!gradeBuild(q,s.replace(' area 0',' area 1')).passed);
+ if(t===4)assert(!gradeBuild(q,s.replace('ip nat inside\n','ip nat outside\n')).passed);
+ if(t===5)assert(!gradeBuild(q,s.replace('default-router','dns-server')).passed);
+ const attempt={id:'advanced-'+t+'-'+v,topic:t,variant:v,config:s,hint:false,date:day};
+ assert.equal(mergeLearning(emptyLearning(),{schema:1,attempts:[],buildAttempts:[attempt]}).buildAttempts[0].topic,t);
+}
+assert.throws(()=>buildQuestion(6,0));
+assert.throws(()=>validateLearning({schema:1,attempts:[],buildAttempts:[{...ba,topic:6}]}));
+console.log('PASS: 800 advanced build variants, required commands, ACL rule order/direction, OSPF area, NAT roles, DHCP settings, legacy history');
