@@ -66,12 +66,18 @@ try{
  await page.evaluate(()=>{Storage.prototype.setItem=window.originalSetItem;});
  await page.locator('nav [data-page="learning"]').click();await page.locator('#learning-adaptive').waitFor();
  assert.equal(await page.locator('#learning-adaptive').getByText('未計測',{exact:true}).count()>0,true);
+ await page.locator('[data-mode="practice"][data-topic="0"]').click();
+ const q3=question(0,3);await page.locator('[name="a0"]').fill(q3.answers[0]);await page.locator('[name="a1"]').fill(q3.answers[1]);await page.locator('#learning-form button.primary').click();
+ assert.equal((await state()).learningPilot.attempts.length,4);assert(!(await state()).learningPilot.attempts.some(a=>a.id==='browser-import-test'));
  await page.locator('nav [data-page="portfolio"]').click();
  await page.locator('#restore').setInputFiles({name:'test.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(imported))});
  await page.waitForFunction(()=>document.querySelector('#toast').textContent.includes('記録を統合しました'));
- assert.equal((await state()).learningPilot.attempts.length,4);
+ assert.equal((await state()).learningPilot.attempts.length,5);
  await page.locator('#restore').setInputFiles({name:'test2.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(imported))});
- await page.waitForFunction(()=>JSON.parse(localStorage.getItem('netlab.v1')).learningPilot.attempts.length===4);
+ await page.waitForFunction(()=>JSON.parse(localStorage.getItem('netlab.v1')).learningPilot.attempts.length===5);
+ const beforeInvalid=await state();const conflict=structuredClone(imported);conflict.learningPilot.attempts[0].answers=['bad','bad'];
+ await page.locator('#restore').setInputFiles({name:'conflict.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(conflict))});await page.waitForFunction(()=>document.querySelector('#toast').textContent.includes('正しいNETLAB'));assert.deepEqual(await state(),beforeInvalid);
+ await page.setViewportSize({width:393,height:852});await page.locator('nav [data-page="learning"]').click();await page.locator('#learning-adaptive').waitFor();assert(await page.locator('#adaptive-start').isVisible());
  assert.deepEqual(errors,[]);
  console.log('PASS: Chromium real DOM learning flows, all four training modes, reload, quota failure and backup deduplication');
 }finally{await browser.close();await new Promise(r=>server.close(r));}

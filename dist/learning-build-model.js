@@ -35,7 +35,7 @@ export function gradeBuild(q,config){
  const seen=new Map(),globals=new Set(),errors=[],orderedLines=new Map();let context=null,ended=false;
  for(const raw of String(config??'').split(/\r?\n/)){
  const line=norm(raw);if(!line||line.startsWith('!'))continue;
- if(q.ordered?.length&&/^(?:ip access-list extended|ip access-group)\s+/i.test(raw.trim())){const name=raw.trim().split(/\s+/)[line.startsWith('ip access-list')?3:2];if(name!==name.toLowerCase()){errors.push('ACL名は指定の小文字で統一: '+name);continue;}}
+ if(q.ordered?.length&&/^(?:ip access-list extended|ip access-group)\s+/i.test(raw.trim())){const name=raw.trim().split(/\s+/)[line.startsWith('ip access-list')?3:2];if(!name||name!==name.toLowerCase()){errors.push('ACL名は指定の小文字で統一: '+name);continue;}}
  if(ended){errors.push('end後のコマンド: '+line);continue;}
  if(line==='end'){ended=true;context=null;continue;}
  if(line==='exit'){if(context===null)errors.push('余分なexit');context=null;continue;}
