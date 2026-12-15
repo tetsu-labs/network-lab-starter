@@ -126,3 +126,7 @@ Node.js 22とPython 3.12をCIの検証基準にします。ローカルとGitHub
 ## Packet Adventure 技術校正版の統合（2026-12-14）
 
 元Lab 0–33の校正済み詳細手順を `dist/practice-manual.js` に取り込み、実技ワークベンチの各Labから「Packet Adventure 詳細手順・校正版（元Lab）」を参照できます。34課題の対応表には理論補完（17 REST API、21 QoS、24 SDN/IaC）を追加しました。既存の13実技Lab、試験項目・ID、10模擬障害、AWS、保存形式は変更していません。理論補完は実技合格に加算しません。出典は learning-os の校正原文（コミット a0f8995f794af799c4d4327760bf886dfab2ca48）。Cisco/Packet Tracerでの実行は未検証です。`node verify-integration.mjs` に全34件の参照・表示エスケープ・旧記録維持の検証を追加。公開Sitesへのデプロイは別操作です。
+
+## 学習機能とリリース候補
+
+[利用マニュアル](docs/netlab-user-guide.md)・[実践カリキュラム](docs/practical-curriculum.md)・[CCNA範囲対応](docs/ccna-coverage.md)・[RC1判定基準](docs/releases/rc1-checklist.md)。ローカル起動は `python -m http.server 8000 --bind 127.0.0.1 --directory dist` を推奨。配布候補のZIPは `python scripts/package_netlab.py` で作成する。これは正式版の公開・Sitesデプロイ・実測合格を意味しない。
