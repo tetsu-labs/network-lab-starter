@@ -1,4 +1,4 @@
-import {topics,result} from './learning-model.js';
+import {topics,result,question} from './learning-model.js';
 const DAY=86400000;
 export const intervals=Object.freeze([1,7,30]);
 // Measure the first unseen, unaided-or-assisted review after a gap from the preceding attempt.
@@ -8,7 +8,7 @@ export function retention(attempts,now=Date.now()){
  const ordered=attempts.filter(a=>a.topic===topic&&Date.parse(a.date)<=now).slice().sort((a,b)=>Date.parse(a.date)-Date.parse(b.date));
  const used=new Set(),samples={};
  for(let i=0;i<ordered.length;i++){
- const a=ordered[i],fresh=!used.has(a.variant);used.add(a.variant);
+ const a=ordered[i],key=question(topic,a.variant).prompt,fresh=!used.has(key);used.add(key);
  if(i===0||!fresh||a.mode!=='review')continue;
  const prev=ordered[i-1],gap=(Date.parse(a.date)-Date.parse(prev.date))/DAY;
  if(!result(prev))continue;
