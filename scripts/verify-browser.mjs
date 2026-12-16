@@ -7,7 +7,7 @@ import { question } from '../dist/learning-model.js';
 import { buildQuestion,buildSolution } from '../dist/learning-build-model.js';
 import { scenario } from '../dist/learning-compound-model.js';
 import { topologyQuestion,topologySolutions } from '../dist/learning-topology-model.js';
-const dir=resolve('dist');
+const dir=resolve(process.env.NETLAB_DIST||'dist');
 const server=createServer(async(req,res)=>{
  try{
  const pathname=new URL(req.url,'http://localhost').pathname;
@@ -91,6 +91,11 @@ try{
  await mobile.locator('nav [data-page="practice"]').tap();await mobile.locator('#practice-root').waitFor();await noOverflow();
  await mobile.locator('nav [data-page="aws"]').tap();await mobile.locator('#aws-root').waitFor();await noOverflow();
  assert.deepEqual(mobileErrors,[]);await mobile.close();
+ for(const name of ['home','practice','aws','labs','learning','assessment','diagnostics','history','portfolio']){
+ await page.locator('nav [data-page="'+name+'"]').click();
+ await page.waitForFunction(n=>document.querySelector('nav [data-page="'+n+'"]').classList.contains('active'),name);
+ assert((await page.locator('#app').innerText()).trim().length>20,'empty page '+name);
+ }
  assert.deepEqual(errors,[]);
  console.log('PASS: Chromium real DOM learning flows, all four training modes, reload, quota failure and backup deduplication');
 }finally{await browser.close();await new Promise(r=>server.close(r));}
