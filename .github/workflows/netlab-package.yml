@@ -1,0 +1,30 @@
+name: NETLAB release package
+on:
+  pull_request:
+    paths:
+      - 'dist/**'
+      - 'scripts/package_netlab.py'
+      - 'scripts/test_package_netlab.py'
+      - 'docs/netlab-user-guide.md'
+      - 'docs/practical-curriculum.md'
+      - 'docs/ccna-coverage.md'
+      - 'docs/releases/rc1-checklist.md'
+      - '.github/workflows/netlab-package.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - run: python scripts/test_package_netlab.py
+      - run: python scripts/package_netlab.py
+      - name: Check package checksum
+        run: sha256sum release-out/netlab-0.9.0-rc.1.zip
