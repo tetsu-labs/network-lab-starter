@@ -119,3 +119,16 @@ assert.equal(nextReview([p,{...r,mode:'practice',date:day},{...s,mode:'practice'
 assert.equal(nextReview([p,{...r,date:'2026-12-01T12:00:00Z'}],0),Date.parse('2026-12-02T00:00:00Z'));
 assert.equal(mergeLearning(emptyLearning(),{schema:1,attempts:[a('new-vlan',1,295,'practice',day)]}).attempts.length,1);
 console.log('PASS: 192 new VLAN/STP variants, preserved legacy IDs, elapsed review schedule');
+// Audit v2: observation must precede each individual repair, not merely submission.
+for(let i=0;i<variantCount;i++){
+ const q=scenario(i),actions=q.pair.map(k=>q.fixes[k]),retests=['local','remote','dhcp','management'];
+ const a={auditVersion:2,diagnosed:q.pair,observed:q.pair,actions,retests,hint:false};
+ const tail=retests.map(key=>({type:'retest',key}));
+ const valid=[...q.pair.flatMap((key,index)=>[{type:'observe',key},{type:'apply',index}]),...tail];
+ assert(gradeCompound(q,{...a,events:valid}).passed);
+ const late=[{type:'apply',index:0},{type:'observe',key:q.pair[0]},{type:'observe',key:q.pair[1]},{type:'apply',index:1},...tail];
+ assert(!gradeCompound(q,{...a,events:late}).passed);
+ const early=[...q.pair.map(key=>({type:'observe',key})),...tail,{type:'apply',index:0},{type:'apply',index:1}];
+ assert(!gradeCompound(q,{...a,events:early}).passed);
+}
+console.log('PASS: per-fault observation-before-repair and post-change regression across 240 compound cases');
