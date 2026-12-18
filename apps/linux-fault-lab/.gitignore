@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+lab-*/
+exam-*/
+linux-fault-lab/
+linux-fault-assessments/
+state.json
+exam.json
+*.json
+*.jsonl
+*.log
+*-report.md

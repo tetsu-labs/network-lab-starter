@@ -130,3 +130,15 @@ Node.js 22とPython 3.12をCIの検証基準にします。ローカルとGitHub
 ## 学習機能とリリース候補
 
 [利用マニュアル](docs/netlab-user-guide.md)・[実践カリキュラム](docs/practical-curriculum.md)・[CCNA範囲対応](docs/ccna-coverage.md)・[RC1判定基準](docs/releases/rc1-checklist.md)。ローカル起動は `python -m http.server 8000 --bind 127.0.0.1 --directory dist` を推奨。配布候補のZIPは `python scripts/package_netlab.py` で作成する。これは正式版の公開・Sitesデプロイ・実測合格を意味しない。
+
+## Linux 実務学習ツール
+
+| ツール | 役割 | 起動・詳細 |
+|---|---|---|
+| IT QUEST v2.6.6 | オフラインのIT基礎・コマンド学習 | [単体HTML](apps/it-quest/IT_QUEST_v2.6.6.html) を取得してブラウザーで開く。[開発手順](apps/it-quest/README.md) |
+| Linux Fault Lab v0.10 | Ubuntu/WSL2での障害対応・復旧・採点 | [利用手順](apps/linux-fault-lab/README.md)・[統合仕様](apps/linux-fault-lab/INTEGRATION.md) |
+| InfraDoctor | 実環境の診断（訓練とは区別） | [独立リポジトリ](https://github.com/tetsu-labs/infra-doctor) |
+
+IT QUEST と Linux Fault Lab の今後の開発先は、このリポジトリの `main` の各アプリディレクトリです。旧 `infra-doctor-v01` および `linux-fault-lab-v010` ブランチは既存履歴保護のため残します。NETLAB 本体は従来どおり `dist/` です。
+
+IT QUEST はブラウザー内の学習補助で、Linux Fault Lab の WSL2/Docker 実機検証は別途必要です。訓練結果を実務実績とはみなしません。

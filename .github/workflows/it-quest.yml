@@ -1,0 +1,31 @@
+name: IT QUEST source regression
+on:
+  push:
+    paths:
+      - 'apps/it-quest/**'
+      - '.github/workflows/it-quest.yml'
+  pull_request:
+    paths:
+      - 'apps/it-quest/**'
+      - '.github/workflows/it-quest.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Rebuild and compare shipped HTML; check JavaScript syntax
+        working-directory: apps/it-quest
+        run: |
+          node --check main.js
+          python build.py
+          git diff --exit-code -- IT_QUEST_v2.6.6.html
