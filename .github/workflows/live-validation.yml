@@ -1,0 +1,46 @@
+name: IT QUEST browser and Fault Lab live Docker
+on:
+  push:
+    paths:
+      - 'apps/it-quest/**'
+      - 'apps/linux-fault-lab/**'
+      - '.github/workflows/live-validation.yml'
+  pull_request:
+    paths:
+      - 'apps/it-quest/**'
+      - 'apps/linux-fault-lab/**'
+      - '.github/workflows/live-validation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          pip install playwright==1.51.0
+          python -m playwright install --with-deps chromium
+      - run: python apps/it-quest/browser_live_test.py
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify real Docker and pre-pull exercise image
+        run: |
+          test "$(id -u)" -ne 0
+          docker --host unix:///var/run/docker.sock version
+          docker --host unix:///var/run/docker.sock compose version
+          docker --host unix:///var/run/docker.sock pull busybox:1.37.0
+      - name: Inject, recover and clean up five real Docker faults
+        env:
+          FAULTLAB_LIVE_DOCKER: '1'
+        run: python apps/linux-fault-lab/docker_live_test.py
