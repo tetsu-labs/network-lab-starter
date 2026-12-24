@@ -1,18 +1,23 @@
 """Extended regression for the deployed IT QUEST HTML. Synthetic data only."""
 import os
+from functools import partial
+from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+from threading import Thread
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 from browser_live_test import exercise
 
 HTML = Path(__file__).with_name("IT_QUEST_v2.6.6.html")
 
-def extended(browser):
-    ctx = browser.new_context(viewport={"width":390,"height":844}, offline=True, has_touch=True, is_mobile=True)
+def extended(browser, url=None):
+    ctx = browser.new_context(viewport={"width":390,"height":844}, offline=url is None, has_touch=True, is_mobile=True)
+    if url is not None:
+        ctx.route("**/*", lambda route: route.continue_() if route.request.url == url else route.abort())
     p = ctx.new_page()
     errors = []
     p.on("pageerror", lambda e: errors.append(str(e)))
     try:
-        p.goto(HTML.as_uri(), wait_until="load")
+        p.goto(url or HTML.as_uri(), wait_until="load")
         p.locator("#mobilePage").select_option("review")
         result = p.evaluate("""() => {
             if(uBank.length!==424||uIds.size!==424) throw Error('bank count');
@@ -87,9 +92,20 @@ if __name__=="__main__":
     with sync_playwright() as pw:
         engine=os.environ.get("BROWSER","chromium")
         browser=getattr(pw,engine).launch()
+        # WebKit cannot load file:// when Playwright sets offline=True.
+        # Serve only the package locally and block all external requests.
+        server=None
+        url=None
+        if engine=="webkit":
+            server=ThreadingHTTPServer(("127.0.0.1",0),partial(SimpleHTTPRequestHandler,directory=str(HTML.parent)))
+            Thread(target=server.serve_forever,daemon=True).start()
+            url=f"http://127.0.0.1:{server.server_port}/{HTML.name}"
         try:
             for vp in ({"width":1280,"height":900},{"width":390,"height":844}):
-                exercise(browser,vp)
-            extended(browser)
+                exercise(browser,vp,url)
+            extended(browser,url)
         finally:
             browser.close()
+            if server is not None:
+                server.shutdown()
+                server.server_close()
