@@ -1,0 +1,31 @@
+name: IT QUEST extended offline browser regression
+on:
+  push:
+    paths:
+      - 'apps/it-quest/**'
+      - '.github/workflows/extended-validation.yml'
+  pull_request:
+    paths:
+      - 'apps/it-quest/**'
+      - '.github/workflows/extended-validation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    env:
+      BROWSER: ${{ matrix.browser }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright==1.51.0
+      - run: python -m playwright install --with-deps "$BROWSER"
+      - run: python apps/it-quest/extended_browser_test.py

@@ -6,8 +6,10 @@ from playwright.sync_api import sync_playwright, expect
 
 HTML = Path(__file__).resolve().with_name("IT_QUEST_v2.6.6.html")
 
-def exercise(browser, viewport):
-    context = browser.new_context(viewport=viewport, offline=True, accept_downloads=True)
+def exercise(browser, viewport, url=None):
+    context = browser.new_context(viewport=viewport, offline=url is None, accept_downloads=True)
+    if url is not None:
+        context.route("**/*", lambda route: route.continue_() if route.request.url == url else route.abort())
     page = context.new_page()
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
@@ -20,7 +22,7 @@ def exercise(browser, viewport):
     def button(panel, label):
         page.locator(panel).get_by_role("button", name=label, exact=True).click()
     try:
-        page.goto(HTML.as_uri(), wait_until="load")
+        page.goto(url or HTML.as_uri(), wait_until="load")
         expect(page.locator("#home")).to_be_visible()
         assert page.evaluate("uBank.length === 424 && uIds.size === 424 && incBank.length === 12 && practiceBank.length === 12")
         for key in ("0", "1", "2"):
