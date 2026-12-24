@@ -2,7 +2,7 @@ name: IT QUEST extended offline browser regression
 on:
   push:
     paths:
-      - 'apps/it-quest/extended_browser_test.py'
+      - 'apps/it-quest/**'
       - '.github/workflows/extended-validation.yml'
   pull_request:
     paths:
@@ -13,7 +13,7 @@ permissions:
   contents: read
 jobs:
   browser:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 12
     strategy:
       fail-fast: false
