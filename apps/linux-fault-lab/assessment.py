@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Sequential local assessment; self-attested, not a tamper-proof examination."""
-import argparse, json, os, random, secrets, time
+import argparse, hashlib, json, os, random, secrets, time
 from pathlib import Path
 import faultlab as lab
 
@@ -39,6 +39,30 @@ def next_case(p):
     s=lab.setup(p/'sessions',m['queue'][i]); m['active']=str(s.relative_to(p)); save(p/'exam.json',m)
     return s
 
+def log_event(p, action, value):
+    m=read(p)
+    if not m['active']: raise ValueError('先に next を実行してください')
+    s=p/m['active']; _,_,meta=lab.load(s)
+    if not value.strip() or len(value)>2000: raise ValueError('記録は1〜2000文字')
+    events=m.setdefault('events',[])
+    if action=='diagnosis':
+        if value not in POOL: raise ValueError('原因コードが不正です')
+        if any(e['action']=='diagnosis' for e in events): raise ValueError('原因確定は一度だけ')
+        if lab.check(s)['passed']: raise ValueError('復旧前に原因を確定してください')
+    events.append({'action':action,'value':value,'seconds':max(0,round(time.time()-meta['started']))})
+    save(p/'exam.json',m)
+
+def attach_log(p):
+    m=read(p)
+    if not m['active']: raise ValueError('先に next を実行してください')
+    # Only the exercise's own fixed transcript, never arbitrary paths.
+    f=p/m['active']/'terminal.log'
+    if f.is_symlink() or not f.is_file(): raise ValueError('terminal.log がありません')
+    with f.open('rb') as stream: raw=stream.read(5_000_001)
+    if not raw or len(raw)>5_000_000: raise ValueError('ログは1〜5000000 bytes')
+    m['transcript']={'name':'terminal.log','sha256':hashlib.sha256(raw).hexdigest(),'bytes':len(raw),'source':'user-supplied-terminal-transcript'}
+    save(p/'exam.json',m)
+
 def submit(p,skip=False):
     m=read(p)
     if not m['active']: raise ValueError('先に next を実行してください')
@@ -46,7 +70,9 @@ def submit(p,skip=False):
     # Resource workers expire at 10 min. Other fixtures may have shorter lifetime than exam limit.
     limit=595 if k in ('cpu','memory') else 1800
     passed=not skip and r['passed'] and r['hints']==0 and r['seconds']<=limit
-    result={'case':k,'domain':POOL[k],'passed':bool(passed),'restored':bool(r['passed'] and not skip),'seconds':r['seconds'],'hints':r['hints'],'skipped':skip,'limit':limit,'first_in_exam_history':k not in m['seen_before']}
+    events=m.pop('events',[]); transcript=m.pop('transcript',None); diagnosis=next((e for e in events if e['action']=='diagnosis'),None)
+    correct=bool(diagnosis and diagnosis['value']==k)
+    result={'case':k,'domain':POOL[k],'passed':bool(passed),'restored':bool(r['passed'] and not skip),'seconds':r['seconds'],'hints':r['hints'],'skipped':skip,'limit':limit,'first_in_exam_history':k not in m['seen_before'],'diagnosis_correct':correct if diagnosis else None,'diagnosis_seconds':diagnosis['seconds'] if correct and not skip else None,'recovery_seconds':r['seconds'] if r['passed'] and not skip else None,'timed_pass':bool(passed and correct),'events':events,'transcript':transcript,'session':m['active'],'verification':'local-fixture-check'}
     lab.cleanup(s)
     m['results'].append(result); m['active']=None; save(p/'exam.json',m); return result
 
@@ -55,14 +81,18 @@ def report(p):
     lines=['# Linux Skill Assessment','',f'完了: {len(rs)}/10',f'自力・制限内復旧: {n}/10',f'判定: {"未完了" if len(rs)<10 else "合格" if n>=8 else "不合格"}',f'試験履歴上の未出題: {sum(r["first_in_exam_history"] for r in rs)}/{len(rs)}','', '| 分野 | 合格/受験 |','|---|---:|']
     for g in GROUPS:
         a=[r for r in rs if r['domain']==g]; lines.append(f'| {g} | {sum(r["passed"] for r in a)}/{len(a)} |')
-    lines+=['','| 問題 | 判定 | 秒 | ヒント |','|---|---|---:|---:|']
-    for r in rs: lines.append(f'| {r["case"]} | {"合格" if r["passed"] else "不合格"} | {r["seconds"]} | {r["hints"]} |')
-    lines+=['','自己申告型ローカル試験。外部支援・状態ファイル改変・過去の通常練習は検出しない。原因特定、切り戻し、再発防止は別途記録・評価する。']
+    lines+=['','| 問題 | 復旧判定 | 提出秒 | ヒント | 原因特定秒 | 復旧確認秒 | 定量合格 |','|---|---|---:|---:|---:|---:|---|']
+    for r in rs:
+        ds=r.get('diagnosis_seconds'); rs_sec=r.get('recovery_seconds')
+        lines.append(f'| {r["case"]} | {"合格" if r["passed"] else "不合格"} | {r["seconds"]} | {r["hints"]} | {ds if ds is not None else "—"} | {rs_sec if rs_sec is not None else "—"} | {"合格" if r.get("timed_pass") else "—"} |')
+    lines+=['','自己申告型ローカル試験。外部支援・状態ファイル改変・過去の通常練習は検出しない。原因コードの照合は原因説明の妥当性を保証しない。操作メモは自己申告。復旧秒は提出時の実ファイル等の採点時刻。']
     return '\n'.join(lines)+'\n'
 
 def main():
     a=argparse.ArgumentParser(); sub=a.add_subparsers(dest='cmd',required=True); t=sub.add_parser('start'); t.add_argument('--base',type=Path,default=Path.home()/'linux-fault-assessments'); t.add_argument('--repeat',action='store_true')
-    for k in ('next','submit','skip','report'):
+    for k in ('diagnose','note'):
+        t=sub.add_parser(k); t.add_argument('exam',type=Path); t.add_argument('value')
+    for k in ('next','submit','skip','report','attach-log'):
         t=sub.add_parser(k); t.add_argument('exam',type=Path)
     args=a.parse_args()
     if os.geteuid()==0: a.error('rootでは実行しないでください')
@@ -71,8 +101,13 @@ def main():
         p=args.exam.resolve()
         if args.cmd=='next':
             s=next_case(p); print((s/'work'/'MISSION.txt').read_text()); print('作業場所:',s/'work'); print('セッション:',s)
+        elif args.cmd=='attach-log':
+            attach_log(p); print('ログのSHA-256を記録しました')
+        elif args.cmd in ('diagnose','note'):
+            log_event(p,'diagnosis' if args.cmd=='diagnose' else 'note',args.value); print('記録しました（採点は提出時）')
         elif args.cmd in ('submit','skip'):
             r=submit(p,args.cmd=='skip'); print('合格' if r['passed'] else '不合格')
         else: print(report(p),end='')
     except (ValueError,OSError,RuntimeError) as e: a.error(str(e))
 if __name__=='__main__': main()
+
