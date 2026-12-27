@@ -24,4 +24,17 @@ class AssessmentTests(unittest.TestCase):
   with tempfile.TemporaryDirectory() as d:
    p=a.start(Path(d)); m=a.read(p); m['queue'][0]='permission'; a.save(p/'exam.json',m); s=a.next_case(p)
    with patch.object(a.lab,'check',return_value={'passed':True,'seconds':1801,'hints':0}): self.assertFalse(a.submit(p)['passed'])
+ def test_phase_evidence(self):
+  with tempfile.TemporaryDirectory() as d:
+   p=a.start(Path(d));m=a.read(p);m['queue'][0]='permission';a.save(p/'exam.json',m);s=a.next_case(p)
+   with self.assertRaises(ValueError): a.record_event(p,'diagnosis','permission')
+   a.record_event(p,'observe','ls -l start.sh');a.record_event(p,'diagnosis','permission')
+   with self.assertRaises(ValueError): a.record_event(p,'diagnosis','permission')
+   self.assertEqual(a.run_command(p,['chmod','u+x','start.sh']),0)
+   r=a.submit(p);self.assertTrue(r['passed']);self.assertIsNotNone(r['diagnosis_seconds']);self.assertIsNotNone(r['recovery_seconds']);self.assertEqual(len(r['events']),3);self.assertEqual(r['events'][-1]['exit_code'],0);self.assertEqual(a.read(p)['results'][0],r)
+ def test_no_unverified_recovery(self):
+  with tempfile.TemporaryDirectory() as d:
+   p=a.start(Path(d));m=a.read(p);m['queue'][0]='permission';a.save(p/'exam.json',m);a.next_case(p)
+   a.record_event(p,'observe','ls -l');a.record_event(p,'diagnosis','wrong')
+   r=a.submit(p);self.assertFalse(r['passed']);self.assertIsNone(r['diagnosis_seconds']);self.assertIsNone(r['recovery_seconds'])
 if __name__=='__main__': unittest.main()

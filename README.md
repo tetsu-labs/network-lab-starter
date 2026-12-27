@@ -142,3 +142,7 @@ Node.js 22とPython 3.12をCIの検証基準にします。ローカルとGitHub
 IT QUEST と Linux Fault Lab の今後の開発先は、このリポジトリの `main` の各アプリディレクトリです。旧 `infra-doctor-v01` および `linux-fault-lab-v010` ブランチは既存履歴保護のため残します。NETLAB 本体は従来どおり `dist/` です。
 
 IT QUEST はブラウザー内の学習補助で、Linux Fault Lab の WSL2/Docker 実機検証は別途必要です。訓練結果を実務実績とはみなしません。
+
+## 定量的な障害訓練
+
+[原因特定・復旧時間、証跡と判定の扱い](docs/quantitative-assessment.md) を参照。模擬・自己申告・ローカルfixtureの結果を区別し、未計測の時間を補完しません。

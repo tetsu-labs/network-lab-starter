@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {mergeAWSBackup,ensureAWS,syncAWSRecords,awsSummary,awsIncident,validateAWS} from './dist/aws-model.js';
+import {mergeAWSBackup,ensureAWS,syncAWSRecords,awsSummary,awsIncident,validateAWS,startAWSBlind,awsBlindView,awsBlindAction,finishAWSBlind} from './dist/aws-model.js';
 import {topics,questions,fields} from './dist/aws-data.js';
 const original={id:'original-network',labId:'INC-01',passed:true};const host={records:[original],drafts:{keep:{value:'KEEP'}},practiceDrafts:{1:{value:'KEEP'}}};
 const a={topic:'Concurrency',type:'30秒説明',date:'2026-11-20',answer:'同時処理数',reason:'流量と時間',pass:true,seconds:20,hints:0,evidence:'https://example.com/evidence'};
@@ -13,3 +13,15 @@ const before=JSON.stringify(host);assert.throws(()=>mergeAWSBackup(host,{attempt
 const cloned=JSON.parse(JSON.stringify(host));syncAWSRecords(cloned);assert.equal(cloned.records.length,3);assert.equal(cloned.drafts.keep.value,'KEEP');assert.equal(cloned.practiceDrafts[1].value,'KEEP');assert(awsIncident(cloned.records.find(r=>r.aws?.type==='Restore Test')).includes('RTO: 5分'));
 const mastered={records:[],aws:{attempts:[0,1,2].map(i=>({...a,id:String(i),date:'2026-11-'+(18+i)})),notes:{}}};assert.equal(awsSummary(mastered).mastered,1);assert.equal(awsSummary(host).restore,1);assert.equal(questions.length,12);assert.equal(topics.length,9);assert.equal(fields.length,18);
 console.log('PASS: AWS native history; legacy import; repeated import dedup; conflicting notes preserved; atomic invalid import; full backup round trip; portfolio preservation; mastery; original NW data intact');
+
+const attempts=[];for(let i=0;i<3;i++){
+ const d=startAWSBlind(attempts,1000,()=>0),v=awsBlindView(d);assert.equal(v.observation,null);
+ assert(!awsBlindAction(d,'diagnose',d.order.indexOf(0),1100));assert.equal(finishAWSBlind(d,1100),null);
+ assert(awsBlindAction(d,'observe',undefined,2000));assert(awsBlindAction(d,'diagnose',d.order.indexOf(0),3000));assert(!awsBlindAction(d,'diagnose',0,4000));
+ assert(awsBlindAction(d,'fix',d.repair.indexOf(1),4000));assert(awsBlindAction(d,'check',undefined,5000));let a=finishAWSBlind(d,5000);assert(!a.pass);assert.equal(a.blind.recoverySeconds,null);
+ assert(awsBlindAction(d,'fix',d.repair.indexOf(0),6000));assert(awsBlindAction(d,'check',undefined,7000));a=finishAWSBlind(d,8000);assert(a.pass);assert.equal(a.blind.diagnosisSeconds,2);assert.equal(a.blind.recoverySeconds,6);assert(a.blind.first);attempts.push(a);
+}
+assert.equal(startAWSBlind(attempts,1000,()=>0).first,false);
+const bad=startAWSBlind([],1000,()=>0);awsBlindAction(bad,'observe',undefined,2000);awsBlindAction(bad,'diagnose',bad.order.indexOf(1),3000);awsBlindAction(bad,'fix',bad.repair.indexOf(0),4000);awsBlindAction(bad,'check',undefined,5000);assert.equal(finishAWSBlind(bad,6000).pass,false);assert.equal(finishAWSBlind(bad,6000).blind.diagnosisSeconds,null);
+const h={records:[]};mergeAWSBackup(h,{attempts,notes:{}});assert(h.records.every(r=>r.mode==='AWS模擬障害（自動採点）'));assert.equal(h.records.length,3);
+console.log('PASS: three AWS offline cases, wrong repair, wrong cause, incomplete, fresh/repeat, backup');
