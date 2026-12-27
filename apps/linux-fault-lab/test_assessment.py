@@ -25,3 +25,24 @@ class AssessmentTests(unittest.TestCase):
    p=a.start(Path(d)); m=a.read(p); m['queue'][0]='permission'; a.save(p/'exam.json',m); s=a.next_case(p)
    with patch.object(a.lab,'check',return_value={'passed':True,'seconds':1801,'hints':0}): self.assertFalse(a.submit(p)['passed'])
 if __name__=='__main__': unittest.main()
+
+
+class TimingTests(unittest.TestCase):
+ def test_diagnosis_and_recovery(self):
+  with tempfile.TemporaryDirectory() as d:
+   p=a.start(Path(d)); m=a.read(p); m['queue'][0]='permission'; a.save(p/'exam.json',m)
+   s=a.next_case(p)
+   (s/'terminal.log').write_text('synthetic test output')
+   a.attach_log(p)
+   a.log_event(p,'note','ls -l start.sh: missing executable bit')
+   a.log_event(p,'diagnosis','permission')
+   with self.assertRaises(ValueError): a.log_event(p,'diagnosis','link')
+   (s/'work'/'start.sh').chmod(0o700)
+   r=a.submit(p)
+   self.assertTrue(r['timed_pass']); self.assertIsNotNone(r['diagnosis_seconds']); self.assertIsNotNone(r['recovery_seconds'])
+   self.assertEqual(len(r['transcript']['sha256']),64); self.assertEqual(len(r['events']),2); self.assertNotIn('events',a.read(p))
+ def test_wrong_and_unrestored(self):
+  with tempfile.TemporaryDirectory() as d:
+   p=a.start(Path(d)); m=a.read(p); m['queue'][0]='permission'; a.save(p/'exam.json',m)
+   a.next_case(p); a.log_event(p,'diagnosis','link')
+   r=a.submit(p); self.assertFalse(r['timed_pass']); self.assertIsNone(r['diagnosis_seconds']); self.assertIsNone(r['recovery_seconds'])

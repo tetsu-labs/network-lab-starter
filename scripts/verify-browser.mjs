@@ -18,7 +18,7 @@ const server=createServer(async(req,res)=>{
  }catch{res.writeHead(404);res.end();}
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
-const browser=await chromium.launch({headless:true});
+const browser=await chromium.launch({headless:true,...(process.env.NETLAB_CHROMIUM?{executablePath:process.env.NETLAB_CHROMIUM}:{})});
 try{
  const page=await browser.newPage({viewport:{width:1280,height:900}}),errors=[];
  page.on('pageerror',e=>errors.push(e.message));
@@ -96,6 +96,44 @@ try{
  await page.waitForFunction(n=>document.querySelector('nav [data-page="'+n+'"]').classList.contains('active'),name);
  assert((await page.locator('#app').innerText()).trim().length>20,'empty page '+name);
  }
+ // Isolated browser profile: synthetic answers only, never user evidence.
+ const timingPage=await browser.newPage(), timingErrors=[];
+ timingPage.on('pageerror',e=>timingErrors.push(e.message));
+ await timingPage.addInitScript(()=>{Math.random=()=>0;});
+ await timingPage.goto(url+'#aws');
+ await timingPage.locator('#aws-nav [data-page="ブラインド障害"]').click();
+ await timingPage.locator('#blind-start').click();
+ await timingPage.locator('#blind-observe').click();
+ await timingPage.locator('#blind-value').selectOption({label:'ロールの権限不足'});
+ await timingPage.locator('#blind-diagnose').click();
+ await timingPage.locator('#blind-value').selectOption({label:'対象キーに限定した s3:GetObject 許可'});
+ await timingPage.locator('#blind-repair').click();
+ await timingPage.locator('#blind-verify').click();
+ const ts=()=>timingPage.evaluate(()=>JSON.parse(localStorage.getItem('netlab.v1')));
+ assert.equal((await ts()).aws.attempts[0].pass,true);
+ assert.equal((await ts()).aws.attempts[0].blind.events.length,4);
+ assert.match((await ts()).records[0].mode,/AWS未接続/);
+ await timingPage.locator('nav [data-page="assessment"]').click();
+ await timingPage.locator('#examstart').click();await timingPage.locator('#examnext').click();
+ const labId=(await ts()).exam.ids[0],scenarios=JSON.parse(await readFile(resolve(dir,'scenarios.json'),'utf8')),l=scenarios.find(x=>x.id===labId);
+ assert(await timingPage.locator('[data-field="mode"]').isDisabled());
+ const command=async c=>{await timingPage.locator('#cmd').fill(c);await timingPage.locator('#cmd').press('Enter')};
+ await command(l.cmd);await timingPage.locator('[data-field="cause"]').fill(l.cause);
+ await timingPage.locator('#diagnose').click();
+ await timingPage.locator('[data-field="config"]').fill(l.fix);await timingPage.locator('#applyconfig').click();
+ await command(l.cmd);await command('test connectivity');
+ const draft=(await ts()).drafts[labId];assert.notEqual(draft.diagnosisMs,null);assert.notEqual(draft.recoveryMs,null);assert(draft.events.some(e=>e.kind==='config'&&e.ok));
+ await timingPage.locator('[data-field="steps"]').fill('事前確認後に変更して通信の影響を再確認した');
+ await timingPage.locator('#capture').click();
+ await timingPage.locator('[data-field="rollbackCondition"]').fill('確認失敗なら正常設定に復帰する');
+ await timingPage.locator('[data-field="rollback"]').fill(l.rollback);
+ await timingPage.locator('#rollbacktest').click();await command('test connectivity');
+ for(const el of await timingPage.locator('[data-check]').all())await el.check();
+ await timingPage.locator('#submit').click();
+ const r=(await ts()).records.find(r=>r.labId===labId);assert(r?.passed);assert(r.timing.diagnosisSeconds!==null&&r.timing.recoverySeconds!==null);
+ await timingPage.reload();assert.deepEqual((await ts()).records.find(x=>x.id===r.id).timing,r.timing);
+ assert.deepEqual(timingErrors,[]);await timingPage.close();
  assert.deepEqual(errors,[]);
  console.log('PASS: Chromium real DOM learning flows, all four training modes, reload, quota failure and backup deduplication');
 }finally{await browser.close();await new Promise(r=>server.close(r));}
+

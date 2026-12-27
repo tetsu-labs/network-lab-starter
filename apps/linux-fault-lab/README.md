@@ -143,3 +143,20 @@ python3 evidence.py assessment /path/to/exam > assessment-evidence.json
 ```
 
 診断は interfaces/routes/dns/tcp の状態のみ出力し、対象名、IP、ログ、経路詳細を転記しない。演習は `training`、実環境診断は `live-local` と区別。TCP成功はアプリ正常性を保証しない。出力は自己申告型で改ざん耐性なし。GitHubに保存する前に内容を確認。生の診断JSON、演習の state.json、exam.json は公開しない。InfraDoctor本体への逆方向取り込みやGUI統合は未実装。
+
+
+### 定量試験の原因特定・操作メモ
+既存の assessment.py の next 後、復旧操作前に以下を実行する。原因コードは既存POOLの分類（permission, link, config, service, port, dns-record, dns-missing, space等。正確な一覧はassessment.pyのGROUPSを参照）。コードは回答として1回のみ確定し、正誤はsubmit後に判定する。
+
+```bash
+python3 assessment.py note "$EXAM" 'ls -l / 観測した結果を記録'
+python3 assessment.py diagnose "$EXAM" permission
+# 実際に修正し、必要な実出力を採取
+python3 assessment.py submit "$EXAM"
+python3 assessment.py report "$EXAM"
+python3 evidence.py assessment "$EXAM" > assessment-evidence.json
+```
+
+EXAMはstartで表示された試験フォルダ。permissionは例であり、どの問題にも使う正解ではない。復旧成功の従来合格と、原因も正解した定量合格は別。操作メモは自己申告でシェルの全操作を自動収集しない。exam.jsonに保存した操作メモ・秒・実ファイル等の採点結果はローカル訓練証跡であり、本番障害対応や第三者認証ではない。
+
+実コマンドと出力の記録が必要な場合、課題のworkディレクトリで `script -q ../terminal.log` を開始し、演習コマンドを実行後 `exit` で終了する（秘密情報を入力しない）。提出前に `python3 assessment.py attach-log "$EXAM"` を実行すると、その課題のログのバイト数とSHA-256が保存される。ログ原本は各セッションのterminal.logに残る。ログの収集範囲はこのサブシェル内のみ。ハッシュは真実性・本人性ではなく内容一致を確認するためのもの。

@@ -29,7 +29,7 @@ def session(path):
 
 def exam(path):
     m=assessment.read(path); rs=m['results']; n=sum(r['passed'] for r in rs)
-    return envelope('training','assessment',{'assessment':'UNKNOWN' if len(rs)<10 else 'OK' if n>=8 else 'FAIL'},completed=len(rs),passed=n,total=10,domains={g:{'completed':sum(r['domain']==g for r in rs),'passed':sum(r['domain']==g and r['passed'] for r in rs)} for g in assessment.GROUPS},limitations=['Self-attested local assessment; not professional certification'])
+    return envelope('training','assessment',{'assessment':'UNKNOWN' if len(rs)<10 else 'OK' if n>=8 else 'FAIL'},completed=len(rs),passed=n,total=10,timed_passed=sum(r.get('timed_pass',False) for r in rs),timings=[{k:r.get(k) for k in ('case','diagnosis_seconds','recovery_seconds','timed_pass','verification','transcript')} for r in rs],domains={g:{'completed':sum(r['domain']==g for r in rs),'passed':sum(r['domain']==g and r['passed'] for r in rs)} for g in assessment.GROUPS},limitations=['Self-attested local assessment; not professional certification'])
 
 def main():
     p=argparse.ArgumentParser(); p.add_argument('mode',choices=['diagnostic','session','assessment']); p.add_argument('path',type=Path); a=p.parse_args()
@@ -45,3 +45,4 @@ def main():
         print(json.dumps(result,ensure_ascii=False,indent=2))
     except (ValueError,OSError,KeyError,TypeError,RuntimeError) as e: p.error(str(e))
 if __name__=='__main__': main()
+
