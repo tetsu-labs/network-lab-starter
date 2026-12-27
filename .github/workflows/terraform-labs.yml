@@ -1,0 +1,26 @@
+name: Terraform labs (no cloud access)
+on:
+  pull_request:
+    paths:
+      - 'dist/terraform-data.js'
+      - 'scripts/validate_terraform.mjs'
+      - '.github/workflows/terraform-labs.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: '1.10.5'
+          terraform_wrapper: false
+      - run: node scripts/validate_terraform.mjs
