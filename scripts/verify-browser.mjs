@@ -96,6 +96,30 @@ try{
  await page.waitForFunction(n=>document.querySelector('nav [data-page="'+n+'"]').classList.contains('active'),name);
  assert((await page.locator('#app').innerText()).trim().length>20,'empty page '+name);
  }
+
+ // Quantitative incident checkpoints: actual DOM controls + localStorage persistence.
+ await page.setViewportSize({width:1280,height:900});
+ await page.locator('nav [data-page="labs"]').click();
+ await page.locator('[data-start="INC-01"]').click();
+ const incident=JSON.parse(await readFile(resolve(dir,'scenarios.json'),'utf8')).find(x=>x.id==='INC-01');
+ await page.locator('#cmd').fill(incident.cmd);await page.locator('#cmd').press('Enter');
+ await page.locator('[data-field="cause"]').fill(incident.cause);
+ await page.locator('#markcause').click();assert(await page.locator('#markcause').isDisabled());
+ await page.locator('[data-field="config"]').fill(incident.fix);await page.locator('#applyconfig').click();
+ await page.locator('[data-cmd="test connectivity"]').click();
+ let draft=(await state()).drafts['INC-01'];assert(draft.diagnosis.matched);assert(draft.commands.some(c=>c.restored&&c.output.includes('PASS')));
+ await page.locator('nav [data-page="practice"]').click();
+ await page.locator('#timer').click();await page.locator('[data-field="cause"]').fill('observed cause');await page.locator('#mark-diagnosis').click();
+ assert(await page.locator('#mark-diagnosis').isDisabled());assert.equal((await state()).practiceDrafts['1'].phaseTimes.source,'self-reported-PT');
+ await page.locator('nav [data-page="aws"]').click();await page.locator('#aws-nav [data-page="模擬障害試験"]').click();
+ await page.locator('#blind-start').click();await page.locator('#blind-observe').click();
+ const causes=await page.locator('#blind-cause option').allTextContents();
+ await page.locator('#blind-cause').selectOption(String(causes.indexOf('予約済み同時実行数の上限')));await page.locator('#blind-diagnose').click();
+ const fixes=await page.locator('#blind-fix option').allTextContents();
+ await page.locator('#blind-fix').selectOption(String(fixes.indexOf('負荷を抑え、承認済み上限に戻す')));await page.locator('#blind-repair').click();await page.locator('#blind-check').click();await page.locator('#blind-submit').click();
+ const awsSaved=(await state()).aws.attempts.at(-1);assert(awsSaved.pass);assert.equal(awsSaved.blind.source,'simulation');assert.equal((await state()).records.find(r=>r.aws?.blind).mode,'AWS模擬障害（自動採点）');
+ await page.reload();await page.locator('#aws-root').waitFor();assert.deepEqual((await state()).aws.attempts.at(-1),awsSaved);
  assert.deepEqual(errors,[]);
  console.log('PASS: Chromium real DOM learning flows, all four training modes, reload, quota failure and backup deduplication');
 }finally{await browser.close();await new Promise(r=>server.close(r));}
+
