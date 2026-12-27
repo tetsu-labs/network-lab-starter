@@ -52,15 +52,18 @@ def log_event(p, action, value):
     events.append({'action':action,'value':value,'seconds':max(0,round(time.time()-meta['started']))})
     save(p/'exam.json',m)
 
-def attach_log(p):
-    m=read(p)
-    if not m['active']: raise ValueError('先に next を実行してください')
+def transcript_metadata(session):
     # Only the exercise's own fixed transcript, never arbitrary paths.
-    f=p/m['active']/'terminal.log'
+    f=session/'terminal.log'
     if f.is_symlink() or not f.is_file(): raise ValueError('terminal.log がありません')
     with f.open('rb') as stream: raw=stream.read(5_000_001)
     if not raw or len(raw)>5_000_000: raise ValueError('ログは1〜5000000 bytes')
-    m['transcript']={'name':'terminal.log','sha256':hashlib.sha256(raw).hexdigest(),'bytes':len(raw),'source':'user-supplied-terminal-transcript'}
+    return {'name':'terminal.log','sha256':hashlib.sha256(raw).hexdigest(),'bytes':len(raw),'source':'user-supplied-terminal-transcript'}
+
+def attach_log(p):
+    m=read(p)
+    if not m['active']: raise ValueError('先に next を実行してください')
+    m['transcript']=transcript_metadata(p/m['active'])
     save(p/'exam.json',m)
 
 def submit(p,skip=False):
@@ -70,6 +73,8 @@ def submit(p,skip=False):
     # Resource workers expire at 10 min. Other fixtures may have shorter lifetime than exam limit.
     limit=595 if k in ('cpu','memory') else 1800
     passed=not skip and r['passed'] and r['hints']==0 and r['seconds']<=limit
+    if m.get('transcript') and transcript_metadata(s)!=m['transcript']:
+        raise ValueError('ログが変更されました。attach-log を再実行してから提出してください')
     events=m.pop('events',[]); transcript=m.pop('transcript',None); diagnosis=next((e for e in events if e['action']=='diagnosis'),None)
     correct=bool(diagnosis and diagnosis['value']==k)
     result={'case':k,'domain':POOL[k],'passed':bool(passed),'restored':bool(r['passed'] and not skip),'seconds':r['seconds'],'hints':r['hints'],'skipped':skip,'limit':limit,'first_in_exam_history':k not in m['seen_before'],'diagnosis_correct':correct if diagnosis else None,'diagnosis_seconds':diagnosis['seconds'] if correct and not skip else None,'recovery_seconds':r['seconds'] if r['passed'] and not skip else None,'timed_pass':bool(passed and correct),'events':events,'transcript':transcript,'session':m['active'],'verification':'local-fixture-check'}

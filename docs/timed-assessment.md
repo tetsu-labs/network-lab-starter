@@ -21,3 +21,8 @@
 
 ## 検証
 `python scripts/verify.py`、`node scripts/verify-browser.mjs`、Linux Fault Lab内で `python -m unittest discover -v`。ブラウザーはPlaywright Chromium（任意でNETLAB_CHROMIUMに実行ファイルを指定）。
+
+## 追加の証跡保護
+- AWSは4ケース。中断しても出題履歴だけを保存し、成績は未提出のまま。バックアップ取込時は観測・原因・修正・復旧イベントを再生し、採点・秒数が一致しない記録を拒否する。
+- NW試験中に他の教材を開いた場合は未知評価から練習評価へ降格し、通常練習で試験ドラフトを置き換えない。
+- Linux添付ログは提出時に再計算し、内容が変更された場合は再添付を要求する。これは内容整合性の確認であり本人性や第三者認証ではない。
