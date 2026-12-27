@@ -26,3 +26,13 @@
 - AWSは4ケース。中断しても出題履歴だけを保存し、成績は未提出のまま。バックアップ取込時は観測・原因・修正・復旧イベントを再生し、採点・秒数が一致しない記録を拒否する。
 - NW試験中に他の教材を開いた場合は未知評価から練習評価へ降格し、通常練習で試験ドラフトを置き換えない。
 - Linux添付ログは提出時に再計算し、内容が変更された場合は再添付を要求する。これは内容整合性の確認であり本人性や第三者認証ではない。
+
+## 統合・公開確認（2026-12-27、日本時間）
+
+- [PR #41](https://github.com/tetsu-labs/network-lab-starter/pull/41) を基準に、未反映の証跡保護だけを [PR #42](https://github.com/tetsu-labs/network-lab-starter/pull/42) で統合。競合した旧PR #40は重複を避けて閉じた。
+- 確定main: [5a6deb028cca263cfc77d76ea0d2280515ec9f9d](https://github.com/tetsu-labs/network-lab-starter/commit/5a6deb028cca263cfc77d76ea0d2280515ec9f9d)。PRのCIは11成功・1スキップ（公開処理）、mainのCIは7成功。Linux Fault Labの28テスト成功。いずれもソフトウェア検証。
+- [GitHub Pages公開ジョブ](https://github.com/tetsu-labs/network-lab-starter/actions/runs/52051096378/job/160942146179) は成功。
+- [既存NETLAB](https://tetsu-network-fault-lab.kujomomotaro.chatgpt.site) はSites版6へ反映済み（Sitesソース `19126a575b0c9e2f4c36ea440325828c9ebe857f`、公開処理成功）。公開用distの37ファイルは上記mainのGit blob SHAと全件一致。既存アクセス範囲を維持した。
+- 未実施: 本人のPacket Tracer実操作、自宅WSL2上での復旧、AWS実環境の障害復旧。本検証から本人の成績は生成していない。
+
+次の行動は機能追加ではなく、既存の初見障害試験を本人が実施し、原因特定・復旧時間と検証ログを蓄積すること。応募時は対象環境・難易度・支援の有無を添えて説明する。外部OSSレビューを含む独立した技術貢献の方針は [統合状況の既存目標](netlab-integration-map.md#外部技術実績の今後の目標2026-12-12) を参照し、別台帳は作らない。
