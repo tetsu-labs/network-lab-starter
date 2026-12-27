@@ -25,3 +25,5 @@ assert.equal(startAWSBlind(attempts,1000,()=>0).first,false);
 const bad=startAWSBlind([],1000,()=>0);awsBlindAction(bad,'observe',undefined,2000);awsBlindAction(bad,'diagnose',bad.order.indexOf(1),3000);awsBlindAction(bad,'fix',bad.repair.indexOf(0),4000);awsBlindAction(bad,'check',undefined,5000);assert.equal(finishAWSBlind(bad,6000).pass,false);assert.equal(finishAWSBlind(bad,6000).blind.diagnosisSeconds,null);
 const h={records:[]};mergeAWSBackup(h,{attempts,notes:{}});assert(h.records.every(r=>r.mode==='AWS模擬障害（自動採点）'));assert.equal(h.records.length,3);
 console.log('PASS: three AWS offline cases, wrong repair, wrong cause, incomplete, fresh/repeat, backup');
+
+const genuine=attempts[0];for(const mutation of [a=>a.blind.events.reverse(),a=>a.blind.events=[],a=>a.blind.diagnosisSeconds=0,a=>a.pass=false,a=>a.blind.events[0].detail='made-up']){const forged=structuredClone(genuine);mutation(forged);assert.throws(()=>validateAWS({attempts:[forged],notes:{}}));}console.log('PASS: invalid imported AWS evidence rejected by event replay');

@@ -97,7 +97,7 @@ def report(p):
     for g in GROUPS:
         a=[r for r in rs if r['domain']==g]; lines.append(f'| {g} | {sum(r["passed"] for r in a)}/{len(a)} |')
     lines+=['','| 問題 | 判定 | 提出秒 | 原因特定秒（自己申告） | 復旧確認秒 | ヒント |','|---|---|---:|---:|---:|---:|']
-    for r in rs: lines.append(f'| {r["case"]} | {"合格" if r["passed"] else "不合格"} | {r["seconds"]} | {r["hints"]} |')
+    for r in rs: lines.append(f'| {r["case"]} | {"合格" if r["passed"] else "不合格"} | {r["seconds"]} | {r.get("diagnosis_seconds") if r.get("diagnosis_seconds") is not None else "—"} | {r.get("recovery_seconds") if r.get("recovery_seconds") is not None else "—"} | {r["hints"]} |')
     lines+=['','自己申告型ローカル試験。外部支援・状態ファイル改変・過去の通常練習は検出しない。原因分類の一致は自己申告であり、原因の説明・切り戻し・再発防止は別途評価する。']
     return '\n'.join(lines)+'\n'
 

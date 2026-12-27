@@ -31,7 +31,7 @@ class AssessmentTests(unittest.TestCase):
    a.record_event(p,'observe','ls -l start.sh');a.record_event(p,'diagnosis','permission')
    with self.assertRaises(ValueError): a.record_event(p,'diagnosis','permission')
    self.assertEqual(a.run_command(p,['chmod','u+x','start.sh']),0)
-   r=a.submit(p);self.assertTrue(r['passed']);self.assertIsNotNone(r['diagnosis_seconds']);self.assertIsNotNone(r['recovery_seconds']);self.assertEqual(len(r['events']),3);self.assertEqual(r['events'][-1]['exit_code'],0);self.assertEqual(a.read(p)['results'][0],r)
+   r=a.submit(p);self.assertTrue(r['passed']);self.assertIsNotNone(r['diagnosis_seconds']);self.assertIsNotNone(r['recovery_seconds']);self.assertEqual(len(r['events']),3);self.assertEqual(r['events'][-1]['exit_code'],0);self.assertEqual(a.read(p)['results'][0],r);self.assertIn(f'| permission | 合格 | {r["seconds"]} | {r["diagnosis_seconds"]} | {r["recovery_seconds"]} | 0 |',a.report(p))
  def test_no_unverified_recovery(self):
   with tempfile.TemporaryDirectory() as d:
    p=a.start(Path(d));m=a.read(p);m['queue'][0]='permission';a.save(p/'exam.json',m);a.next_case(p)
