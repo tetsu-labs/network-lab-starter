@@ -27,3 +27,5 @@ const h={records:[]};mergeAWSBackup(h,{attempts,notes:{}});assert(h.records.ever
 console.log('PASS: three AWS offline cases, wrong repair, wrong cause, incomplete, fresh/repeat, backup');
 
 const genuine=attempts[0];for(const mutation of [a=>a.blind.events.reverse(),a=>a.blind.events=[],a=>a.blind.diagnosisSeconds=0,a=>a.pass=false,a=>a.blind.events[0].detail='made-up']){const forged=structuredClone(genuine);mutation(forged);assert.throws(()=>validateAWS({attempts:[forged],notes:{}}));}console.log('PASS: invalid imported AWS evidence rejected by event replay');
+
+const exposed=startAWSBlind([],1000,()=>0);assert.notEqual(startAWSBlind([],1000,()=>0,[exposed.caseId]).caseId,exposed.caseId);const seenHost={records:[]};mergeAWSBackup(seenHost,{attempts:[],notes:{},blindSeen:[exposed.caseId]});assert.deepEqual(seenHost.aws.blindSeen,[exposed.caseId]);assert.throws(()=>validateAWS({attempts:[],notes:{},blindSeen:['invalid']}));console.log('PASS: abandoned AWS exposure is not a result or a fresh case');
