@@ -122,6 +122,32 @@ try{
  assert.equal((await ts()).aws.attempts.length,1);
 
  assert.match((await ts()).records[0].mode,/AWS未接続/);
+ // Existing AWS tab: Terraform uses the same backup/history but separate grades.
+ await timingPage.locator('#aws-nav [data-page="Terraform実践"]').click();
+ assert.equal(await timingPage.locator('#tf-lab option').count(),10);
+ await timingPage.locator('#tf-blind-start').click();
+ await timingPage.locator('#tf-abandon').click();
+ assert.equal((await ts()).aws.attempts.length,1);
+ assert.equal((await ts()).aws.terraformSeen[0],'ref');
+ await timingPage.reload();
+ await timingPage.locator('#aws-nav [data-page="Terraform実践"]').click();
+ await timingPage.locator('#tf-blind-start').click();
+ assert.equal((await ts()).aws.terraformSeen.at(-1),'variable');
+ await timingPage.locator('#tf-observe').click();
+ await timingPage.locator('#tf-value').selectOption({label:'変数型の不一致'});
+ await timingPage.locator('#tf-diagnose').click();
+ await timingPage.locator('#tf-value').selectOption({label:'変数の仕様に合う数値を入力'});
+ await timingPage.locator('#tf-repair').click();
+ await timingPage.locator('#tf-verify').click();
+ const tfResult=(await ts()).aws.attempts.at(-1);assert.equal(tfResult.type,'Terraform模擬');assert(tfResult.pass);
+ await timingPage.locator('#aws-nav [data-page="Terraform実践"]').click();
+ await timingPage.locator('#tf-start').click();
+ for(const f of ['answer','reason','restore','postmortem'])await timingPage.locator('#tf-record [name="'+f+'"]').fill('synthetic output');
+ await timingPage.locator('#tf-record [name="pass"]').selectOption('true');
+ await timingPage.locator('#tf-record button[type="submit"]').click();
+ assert.equal((await ts()).aws.attempts.at(-1).type,'Terraform実技');
+ await timingPage.reload();assert.equal((await ts()).aws.attempts.length,3);
+
  await timingPage.locator('nav [data-page="assessment"]').click();
  await timingPage.locator('#examstart').click();await timingPage.locator('#examnext').click();
  const labId=(await ts()).exam.ids[0],scenarios=JSON.parse(await readFile(resolve(dir,'scenarios.json'),'utf8')),l=scenarios.find(x=>x.id===labId);

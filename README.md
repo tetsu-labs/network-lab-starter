@@ -154,3 +154,9 @@ IT QUEST はブラウザー内の学習補助で、Linux Fault Lab の WSL2/Dock
 - AWS: 既存AWSタブの「ブラインド障害」で4件の模擬障害をランダム出題。観測→原因確定→修正選択→確認を採点。履歴上未出題と復習を区別する。AWS APIは使用せず、クラウド実測に数えない。
 
 詳細は [計測・証跡の扱い](docs/timed-assessment.md)。ソフトウェアテストの合格は本人の訓練実績に登録しない。既存の保存データを遡及して補完しない。
+
+## Terraform実践（NETLAB AWS訓練に統合）
+
+既存AWS訓練の「Terraform実践」から10 Lab（ローカル3、AWS専用環境6、模擬1）を利用できます。HCLファイルをダウンロードし、実行は専用端末で行います。5種類のブラインド障害模擬は既存採点・時間・ログ・バックアップを再利用し、自己申告のCLI実技と区別します。実技記録は受入結果と切り戻し・削除確認を記入して保存します。AWSの説明・DR・NWの成績に合算しません。構文検証だけでは実技合格にできません。
+
+[Terraform実践手順](docs/terraform-practice.md)。`node verify-terraform.mjs` は合成記録の回帰検証。`node scripts/validate_terraform.mjs` はTerraform CLIでローカル3課題のライフサイクルとAWS課題の構文・Providerスキーマを確認します。AWS APIへの接続、課金リソースの作成、Remote State操作は自動検証に含めません。
