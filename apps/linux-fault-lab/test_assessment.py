@@ -24,7 +24,6 @@ class AssessmentTests(unittest.TestCase):
   with tempfile.TemporaryDirectory() as d:
    p=a.start(Path(d)); m=a.read(p); m['queue'][0]='permission'; a.save(p/'exam.json',m); s=a.next_case(p)
    with patch.object(a.lab,'check',return_value={'passed':True,'seconds':1801,'hints':0}): self.assertFalse(a.submit(p)['passed'])
-if __name__=='__main__': unittest.main()
 
 
 class TimingTests(unittest.TestCase):
@@ -46,3 +45,14 @@ class TimingTests(unittest.TestCase):
    p=a.start(Path(d)); m=a.read(p); m['queue'][0]='permission'; a.save(p/'exam.json',m)
    a.next_case(p); a.log_event(p,'diagnosis','link')
    r=a.submit(p); self.assertFalse(r['timed_pass']); self.assertIsNone(r['diagnosis_seconds']); self.assertIsNone(r['recovery_seconds'])
+
+ def test_modified_transcript(self):
+  with tempfile.TemporaryDirectory() as d:
+   p=a.start(Path(d)); m=a.read(p); m['queue'][0]='permission'; a.save(p/'exam.json',m)
+   session=a.next_case(p); f=session/'terminal.log';f.write_text('test output');a.attach_log(p)
+   f.write_text('changed test output')
+   with self.assertRaises(ValueError): a.submit(p)
+   self.assertIsNotNone(a.read(p)['active']);self.assertEqual(a.read(p)['results'],[])
+   a.attach_log(p);self.assertFalse(a.submit(p)['passed'])
+
+if __name__=='__main__': unittest.main()

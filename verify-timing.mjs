@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {milestone,timingSummary} from './dist/assessment-model.js';
 import {cases,startBlind,stepBlind,finishBlind} from './dist/aws-blind.js';
-import {validateAWS,syncAWSRecords} from './dist/aws-model.js';
+import {validateAWS,syncAWSRecords,mergeAWSBackup} from './dist/aws-model.js';
 const d={start:1000};
 assert.deepEqual(timingSummary(d),{diagnosisSeconds:null,recoverySeconds:null});
 milestone(d,'diagnosis',false,2000);milestone(d,'diagnosis',true,3000);d.applied=true;
@@ -26,3 +26,11 @@ for(let i=0;i<cases.length;i++){
 const seen=cases.map(c=>({type:'障害模擬',blind:{caseId:c.id}}));assert.equal(startBlind(seen,1000,()=>0).first,false);
 assert.notEqual(startBlind(seen.slice(0,1),1000,()=>0).caseId,cases[0].id);
 console.log('Timing and AWS blind model checks passed (synthetic data only)');
+
+const trial=startBlind([],1000,()=>0),first=cases[0];stepBlind(trial,'observe','',2000);stepBlind(trial,'diagnose',first.cause,3000);stepBlind(trial,'repair',first.fix,4000);stepBlind(trial,'verify','',5000);
+const valid=finishBlind(trial,6000);
+for(const mutate of [a=>a.pass=false,a=>a.blind.diagnosisSeconds=0,a=>a.blind.events[0].output='invented',a=>a.blind.events[2].value='invented',a=>a.blind.events.reverse(),a=>a.seconds=99]){const a=structuredClone(valid);mutate(a);assert.throws(()=>validateAWS({attempts:[a],notes:{}}))}
+assert.notEqual(startBlind([],1000,()=>0,[first.id]).caseId,first.id);
+const h={records:[]};mergeAWSBackup(h,{attempts:[],notes:{},blindSeen:[first.id]});assert.deepEqual(h.aws.blindSeen,[first.id]);assert.equal(h.records.length,0);
+assert.throws(()=>validateAWS({attempts:[],notes:{},blindSeen:['fake']}));
+console.log('PASS: imported AWS grades replayed; abandoned exposure saved without performance');

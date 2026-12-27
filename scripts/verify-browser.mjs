@@ -112,11 +112,29 @@ try{
  const ts=()=>timingPage.evaluate(()=>JSON.parse(localStorage.getItem('netlab.v1')));
  assert.equal((await ts()).aws.attempts[0].pass,true);
  assert.equal((await ts()).aws.attempts[0].blind.events.length,4);
+ // Starting and abandoning a case must not create a performance record or mark it unseen.
+ await timingPage.locator('#aws-nav [data-page="ブラインド障害"]').click();
+ await timingPage.locator('#blind-start').click();
+ const abandoned=(await ts()).aws.blindSeen.at(-1);assert.equal(abandoned,'sg');
+ await timingPage.reload();await timingPage.locator('#aws-nav [data-page="ブラインド障害"]').click();
+ await timingPage.locator('#blind-start').click();
+ assert.equal((await ts()).aws.blindSeen.at(-1),'route');
+ assert.equal((await ts()).aws.attempts.length,1);
+
  assert.match((await ts()).records[0].mode,/AWS未接続/);
  await timingPage.locator('nav [data-page="assessment"]').click();
  await timingPage.locator('#examstart').click();await timingPage.locator('#examnext').click();
  const labId=(await ts()).exam.ids[0],scenarios=JSON.parse(await readFile(resolve(dir,'scenarios.json'),'utf8')),l=scenarios.find(x=>x.id===labId);
  assert(await timingPage.locator('[data-field="mode"]').isDisabled());
+ // Navigating out must not replace an in-progress assessment draft.
+ const originalDraft=(await ts()).drafts[labId].id;
+ await timingPage.locator('nav [data-page="labs"]').click();
+ await timingPage.locator('[data-start="'+labId+'"]').click();
+ assert.equal((await ts()).drafts[labId].id,originalDraft);
+ assert.equal((await ts()).exam.unknown,false);
+ await timingPage.locator('nav [data-page="assessment"]').click();
+ await timingPage.locator('#examnext').click();
+
  const command=async c=>{await timingPage.locator('#cmd').fill(c);await timingPage.locator('#cmd').press('Enter')};
  await command(l.cmd);await timingPage.locator('[data-field="cause"]').fill(l.cause);
  await timingPage.locator('#diagnose').click();
@@ -132,6 +150,21 @@ try{
  await timingPage.locator('#submit').click();
  const r=(await ts()).records.find(r=>r.labId===labId);assert(r?.passed);assert(r.timing.diagnosisSeconds!==null&&r.timing.recoverySeconds!==null);
  await timingPage.reload();assert.deepEqual((await ts()).records.find(x=>x.id===r.id).timing,r.timing);
+ 
+ await timingPage.locator('nav [data-page="practice"]').click();
+ await timingPage.locator('[data-field="symptom"]').fill('synthetic fault');
+ await timingPage.locator('#fault-clock').click();
+ await timingPage.locator('[data-field="cause"]').fill('synthetic evidence');
+ await timingPage.locator('#cause-clock').click();
+ await timingPage.locator('[data-field="recovery"]').fill('synthetic recovery');
+ await timingPage.locator('#recovery-clock').click();
+ assert.equal((await ts()).practiceDrafts['1'].faultClock.recoveryMs,undefined);
+ for(const el of await timingPage.locator('[data-result]').all())await el.selectOption('PASS');
+ for(const el of await timingPage.locator('[data-actual]').all())await el.fill('synthetic output');
+ await timingPage.locator('#recovery-clock').click();
+ assert.equal(typeof (await ts()).practiceDrafts['1'].faultClock.recoveryMs,'number');
+ await timingPage.reload();
+ assert.equal(typeof (await ts()).practiceDrafts['1'].faultClock.recoveryMs,'number');
  assert.deepEqual(timingErrors,[]);await timingPage.close();
  assert.deepEqual(errors,[]);
  console.log('PASS: Chromium real DOM learning flows, all four training modes, reload, quota failure and backup deduplication');

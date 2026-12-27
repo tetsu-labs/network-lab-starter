@@ -5,8 +5,8 @@ export const cases=[
  {id:'route',topic:'VPC',symptom:'プライベートサブネットから外部HTTPS接続不可。',observation:'NAT GatewayはAvailable。プライベート側の0.0.0.0/0経路がない。',cause:'デフォルトルート欠落',fix:'プライベートRTのデフォルトルートをNATへ設定'},
  {id:'lambda',topic:'Lambda',symptom:'ピーク時に呼び出しが429で失敗。',observation:'Throttles増加。予約同時実行数に到達。アカウント余裕・下流容量あり。',cause:'予約同時実行数上限',fix:'下流容量に合わせ予約同時実行数を増やす'}
 ];
-export function startBlind(attempts,now=Date.now(),random=Math.random){
- const seen=new Set(attempts.filter(x=>x.type==='障害模擬').map(x=>x.blind?.caseId));
+export function startBlind(attempts,now=Date.now(),random=Math.random,started=[]){
+ const seen=new Set([...started,...attempts.filter(x=>x.type==='障害模擬').map(x=>x.blind?.caseId)]);
  const fresh=cases.filter(c=>!seen.has(c.id)),pool=fresh.length?fresh:cases;
  return {caseId:pool[Math.floor(random()*pool.length)].id,first:!!fresh.length,start:now,events:[],cause:null,fix:null};
 }
@@ -24,4 +24,20 @@ export function finishBlind(d,now=Date.now()){
  const c=cases.find(x=>x.id===d.caseId),diagnosis=d.cause===c.cause,restored=d.fix===c.fix;
  const ds=d.events.find(e=>e.action==='diagnose').ms,rs=d.events.find(e=>e.action==='verify').ms;
  return {type:'障害模擬',topic:c.topic,date:new Date(now).toISOString(),question:c.symptom,answer:d.fix,reason:d.cause,pass:diagnosis&&restored,seconds:Math.round(rs/1000),hints:0,environment:'ローカル模擬（AWS未接続）',blind:{caseId:c.id,first:d.first,diagnosisSeconds:diagnosis?Math.round(ds/1000):null,recoverySeconds:restored?Math.round(rs/1000):null,events:structuredClone(d.events)}};
+}
+
+// Recompute every imported simulated result from the original fixture and action sequence.
+export function validateBlindRecord(a){
+ const b=a.blind,c=cases.find(x=>x.id===b?.caseId);
+ if(!c||typeof b.first!=='boolean'||!Array.isArray(b.events)||b.events.length!==4||a.hints!==0)throw Error('模擬記録の形式が不正です');
+ const session={caseId:c.id,first:b.first,start:0,events:[],cause:null,fix:null};
+ for(const [i,e] of b.events.entries()){
+  if(!e||e.action!==['observe','diagnose','repair','verify'][i]||!Number.isInteger(e.ms)||e.ms<0)throw Error('不正な操作ログ');
+  stepBlind(session,e.action,e.value??'',e.ms);
+  const replay=session.events.at(-1);
+  if(replay.output!==e.output||replay.value!==e.value)throw Error('操作ログの内容が不一致です');
+ }
+ const computed=finishBlind(session,0);
+ if(a.pass!==computed.pass||a.seconds!==computed.seconds||b.diagnosisSeconds!==computed.blind.diagnosisSeconds||b.recoverySeconds!==computed.blind.recoverySeconds||a.topic!==computed.topic||a.question!==computed.question||a.answer!==computed.answer||a.reason!==computed.reason)throw Error('模擬採点の記録が不一致です');
+ return true;
 }
