@@ -70,11 +70,20 @@ def batfish():
     # Probe/code are trusted repository source; configurations remain local to the container.
     with tempfile.TemporaryDirectory() as t:
         path=Path(t)/"configs.json";path.write_bytes(v.canonical(configs))
-        cmd(["docker","run","-d","--name",name,image],timeout=180)
+        def bf_command(args,**kwargs):
+            try:
+                return cmd(args,**kwargs)
+            except subprocess.CalledProcessError as exc:
+                # Only this synthetic probe: errors contain no cloud credentials or user evidence.
+                print("Batfish stage:",args[:2],file=sys.stderr)
+                print(exc.stderr.decode(errors="replace")[-4000:],file=sys.stderr)
+                print(exc.stdout.decode(errors="replace")[-2000:],file=sys.stderr)
+                raise
+        bf_command(["docker","run","-d","--name",name,image],timeout=180)
         try:
-            cmd(["docker","cp",str(ROOT/"scripts/batfish_probe.py"),name+":/tmp/probe.py"])
-            cmd(["docker","cp",str(path),name+":/tmp/configs.json"])
-            r=cmd(["docker","exec",name,"sh","-c","python /tmp/probe.py < /tmp/configs.json"],timeout=240)
+            bf_command(["docker","cp",str(ROOT/"scripts/batfish_probe.py"),name+":/tmp/probe.py"])
+            bf_command(["docker","cp",str(path),name+":/tmp/configs.json"])
+            r=bf_command(["docker","exec",name,"sh","-c","python3 -u /tmp/probe.py < /tmp/configs.json"],timeout=240)
             # Client may print initialization status; parse last line only.
             result=json.loads(r.stdout.decode().strip().splitlines()[-1])
             v.require(set(result)=={"baseline","fault","restoration"},"Incomplete Batfish result")

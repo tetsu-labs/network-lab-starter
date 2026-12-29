@@ -1,4 +1,6 @@
 import copy
+import json
+from types import SimpleNamespace
 from pathlib import Path
 import shutil
 import tempfile
@@ -26,6 +28,16 @@ class ExternalTests(unittest.TestCase):
         r["payload"]["mode"]="cloud-readonly";r["sha256"]=v.digest(r["payload"])
         with self.assertRaises(ValueError):v.verify(r)
         with self.assertRaises(ValueError):e.record("containerlab-link","link-recovery","local-observed",{"baseline":"PASS"},{})
+    def test_readonly_aws_invocation(self):
+        response={"SecurityGroups":[{"GroupId":"sg-12345678","IpPermissions":[{"IpProtocol":"tcp","FromPort":443,"ToPort":443,"IpRanges":[{"CidrIp":"192.0.2.0/24"}]}]}]}
+        with patch.object(e,"cmd",return_value=SimpleNamespace(stdout=json.dumps(response).encode())) as c:
+            proof=e.aws_read("sg-12345678","ap-northeast-1","lab",443,"192.0.2.0/24")
+            args=c.call_args.args[0]
+            self.assertEqual(args[:3],["aws","ec2","describe-security-groups"])
+            self.assertEqual(args[args.index("--profile")+1],"lab")
+            self.assertEqual(args[args.index("--endpoint-url")+1],"https://ec2.ap-northeast-1.amazonaws.com")
+            self.assertEqual(v.verify(proof)["mode"],"cloud-readonly")
+            self.assertEqual(v.verify(proof)["result"],"PASS")
     def test_invalid_aws_inputs_no_subprocess(self):
         with patch.object(e,"cmd") as c:
             for region,endpoint in [("invalid",None),("us-east-1","http://example.org")]:

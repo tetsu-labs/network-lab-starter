@@ -18,7 +18,7 @@ def has_route(fault):
             lines=[x for x in code.splitlines() if x.strip() not in ("configure terminal","end","write memory")]
             if fault and name.startswith("R2-"):
                 lines=lines[:lines.index("router ospf 1")]
-            (d/name).write_text("! Cisco IOS\n"+"\n".join(lines)+"\n")
+            (d/name).write_text("version 15.2\n!\n"+"\n".join(lines)+"\n")
         bf.init_snapshot(t,name="snap-"+uuid.uuid4().hex)
         routes=bf.q.routes().answer().frame()
         return any(str(row["Node"]).lower()=="r1-hq" and str(row["Network"])=="192.168.20.0/24" and "ospf" in str(row["Protocol"]).lower() for _,row in routes.iterrows())
