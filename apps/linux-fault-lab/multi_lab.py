@@ -34,13 +34,13 @@ def choose(count=3, rng=None):
     rng.shuffle(kinds)
     return kinds
 
-def setup(base, setup_one, cleanup_one, count=3):
+def setup(base, setup_one, cleanup_one, count=3, rng=None):
     base=base.resolve(); base.mkdir(mode=0o700,parents=True,exist_ok=True)
     s=base/('lab-'+secrets.token_hex(6)); s.mkdir(mode=0o700)
     w=s/'work'; w.mkdir(mode=0o700)
     children=[]
     try:
-        for i,k in enumerate(choose(count),1):
+        for i,k in enumerate(choose(count, rng),1):
             # Keep state outside learner work directory; no moving live fixtures.
             child=setup_one(s/'components',k); children.append(child)
             name=f'component-{i}'

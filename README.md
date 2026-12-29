@@ -160,3 +160,7 @@ IT QUEST はブラウザー内の学習補助で、Linux Fault Lab の WSL2/Dock
 既存AWS訓練の「Terraform実践」から10 Lab（ローカル3、AWS専用環境6、模擬1）を利用できます。HCLファイルをダウンロードし、実行は専用端末で行います。5種類のブラインド障害模擬は既存採点・時間・ログ・バックアップを再利用し、自己申告のCLI実技と区別します。実技記録は受入結果と切り戻し・削除確認を記入して保存します。AWSの説明・DR・NWの成績に合算しません。構文検証だけでは実技合格にできません。
 
 [Terraform実践手順](docs/terraform-practice.md)。`node verify-terraform.mjs` は合成記録の回帰検証。`node scripts/validate_terraform.mjs` はTerraform CLIでローカル3課題のライフサイクルとAWS課題の構文・Providerスキーマを確認します。AWS APIへの接続、課金リソースの作成、Remote State操作は自動検証に含めません。
+
+### 共通検証エンジン
+
+既存のLinux実状態採点、AWS/Terraform模擬採点、Packet Tracer・IT QUEST・NETLABの記録を読み取り専用で接続する初期版。自己申告と実状態観測は別分類。第三者による再計算と外部保管ハッシュの照合については [共通検証仕様](docs/common-verification.md) を参照。

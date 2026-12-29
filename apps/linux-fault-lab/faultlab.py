@@ -43,8 +43,8 @@ def git(p,*args):
     env.update(GIT_CONFIG_NOSYSTEM='1',GIT_CONFIG_GLOBAL='/dev/null',GIT_TERMINAL_PROMPT='0')
     return subprocess.run(['git','-c','core.hooksPath=/dev/null','-c','init.templateDir=','-C',str(p),*args],env=env,capture_output=True,text=True,timeout=10,check=True).stdout
 
-def setup(base,kind,count=3):
-    if kind=='multi': return multi_lab.setup(base,setup,cleanup,count)
+def setup(base,kind,count=3, *, rng=None):
+    if kind=='multi': return multi_lab.setup(base,setup,cleanup,count,rng)
     if kind in docker_lab.KINDS+storage_lab.DOCKER and not docker_lab.available(): raise RuntimeError('Docker/Compose とローカル練習イメージが必要です。READMEを参照。')
     base=base.resolve(); base.mkdir(mode=0o700,parents=True,exist_ok=True)
     session=base/('lab-'+secrets.token_hex(6)); session.mkdir(mode=0o700)

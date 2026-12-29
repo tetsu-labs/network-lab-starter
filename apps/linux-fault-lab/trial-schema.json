@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "infra-trial/v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "adapter", "case", "required"],
+  "properties": {
+    "schema": {"const": "infra-trial/v1"},
+    "adapter": {"enum": ["linux-fixture", "aws-blind", "terraform-blind", "packet-tracer", "it-quest", "netlab", "legacy-linux"]},
+    "case": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"},
+    "required": {"type": "array", "minItems": 1, "maxItems": 100, "uniqueItems": true, "items": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"}}
+  }
+}

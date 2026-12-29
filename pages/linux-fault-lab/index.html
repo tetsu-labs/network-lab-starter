@@ -11,6 +11,8 @@ python3 faultlab.py start --case permission</pre>
 <p>表示された作業ディレクトリのMISSION.txtを確認し、Linuxコマンドで復旧します。採点は教材フォルダで、表示されたセッションパスを指定します。</p><pre>python3 faultlab.py check SESSION
 python3 faultlab.py cleanup SESSION</pre>
 <p>SESSIONは実際のパスに置き換えてください。終了時は必ずcleanupを実行してください。</p></section>
+<section><h2>共通検証 CLI</h2><p>同梱の verification.py は実際のローカル障害を採点し、証跡のハッシュを出力します。第三者が別途受領したハッシュと照合できます。本人性を保証するものではありません。</p><pre>python3 verification.py linux --base ~/trial-01 --case permission --out ~/evidence-01.json
+python3 verification.py verify ~/evidence-01.json</pre><p>複合障害は --case multi --count 3。試験終了後に保存された seed で障害の組み合わせを再現できます。</p><p><a href="https://github.com/tetsu-labs/network-lab-starter/blob/main/docs/common-verification.md">全アプリの検証手順と信頼境界</a></p></section>
 <section><h2>検証範囲</h2><p>通常Linuxの回帰テスト25件、UbuntuランナーでのDocker実障害5種類に合格。利用者自身のWSL2環境は未検証です。本番データを扱わない専用環境で実行してください。GitHub Pages上ではPythonやDockerは実行されません。</p>
 <p><a href="https://github.com/tetsu-labs/network-lab-starter/tree/main/apps/linux-fault-lab">全ソース・詳細手順</a> · <a href="https://github.com/tetsu-labs/network-lab-starter/pull/37">検証記録</a></p></section>
 </main></body></html>

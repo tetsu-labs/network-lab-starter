@@ -160,3 +160,7 @@ python3 evidence.py assessment "$EXAM" > assessment-evidence.json
 EXAMはstartで表示された試験フォルダ。permissionは例であり、どの問題にも使う正解ではない。復旧成功の従来合格と、原因も正解した定量合格は別。操作メモは自己申告でシェルの全操作を自動収集しない。exam.jsonに保存した操作メモ・秒・実ファイル等の採点結果はローカル訓練証跡であり、本番障害対応や第三者認証ではない。
 
 実コマンドと出力の記録が必要な場合、課題のworkディレクトリで `script -q ../terminal.log` を開始し、演習コマンドを実行後 `exit` で終了する（秘密情報を入力しない）。提出前に `python3 assessment.py attach-log "$EXAM"` を実行すると、その課題のログのバイト数とSHA-256が保存される。ログ原本は各セッションのterminal.logに残る。ログの収集範囲はこのサブシェル内のみ。ハッシュは真実性・本人性ではなく内容一致を確認するためのもの。
+
+## 共通検証CLI（追加）
+
+`python3 verification.py linux --base ~/trial-01 --case permission --out ~/evidence-01.json` で専用セッションを生成し、別端末で復旧してEnterを押す。既存の採点を使い、自己申告の成績には加算しない。`python3 verification.py verify ~/evidence-01.json` で整合性と合否を確認し、別経路で保管したハッシュがあれば `--expected-sha256` を指定する。署名・本人性・敵対的利用者からの隔離は未実装。複合障害の組み合わせは `--case multi --count 3 --seed N` で再現可能。詳しくは[共通検証仕様](https://github.com/tetsu-labs/network-lab-starter/blob/main/docs/common-verification.md)。
