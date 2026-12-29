@@ -1,0 +1,99 @@
+name: External verification (free, no cloud writes)
+on:
+  pull_request:
+    paths:
+      - 'scripts/verify_external.py'
+      - 'scripts/batfish_probe.py'
+      - 'scripts/validate_terraform.mjs'
+      - 'scripts/test_external_verification.py'
+      - 'apps/linux-fault-lab/verification.py'
+      - 'apps/linux-fault-lab/evidence_signature.py'
+      - 'dist/terraform-data.js'
+      - 'dist/original/network-lab/configs/**'
+      - '.github/workflows/external-verification.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  network:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install pinned Containerlab on disposable runner
+        run: |
+          curl --fail --location --retry 3 -o "$RUNNER_TEMP/clab.deb" https://github.com/srl-labs/containerlab/releases/download/v0.72.0/containerlab_0.72.0_linux_amd64.deb
+          sudo dpkg -i "$RUNNER_TEMP/clab.deb"
+          sudo -n containerlab version
+      - name: Real link failure and recovery
+        run: python3 scripts/verify_external.py containerlab --out "$RUNNER_TEMP/containerlab.json"
+      - name: Batfish analysis of existing OSPF configs
+        run: python3 scripts/verify_external.py batfish --out "$RUNNER_TEMP/batfish.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: synthetic-network-evidence
+          path: |
+            ${{ runner.temp }}/containerlab.json
+            ${{ runner.temp }}/batfish.json
+          retention-days: 7
+  terraform-and-signature:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: '1.10.5'
+          terraform_wrapper: false
+      - name: Existing local lifecycle and signed evidence
+        run: |
+          python3 scripts/verify_external.py terraform --out "$RUNNER_TEMP/terraform.json"
+          umask 077
+          openssl genpkey -algorithm ED25519 -out "$RUNNER_TEMP/private.pem"
+          openssl pkey -in "$RUNNER_TEMP/private.pem" -pubout -out "$RUNNER_TEMP/public.pem"
+          python3 apps/linux-fault-lab/evidence_signature.py sign "$RUNNER_TEMP/terraform.json" --private "$RUNNER_TEMP/private.pem" --out "$RUNNER_TEMP/terraform.sig"
+          fingerprint=$(python3 apps/linux-fault-lab/evidence_signature.py fingerprint "$RUNNER_TEMP/public.pem")
+          python3 apps/linux-fault-lab/evidence_signature.py verify "$RUNNER_TEMP/terraform.json" --public "$RUNNER_TEMP/public.pem" --signature "$RUNNER_TEMP/terraform.sig" --fingerprint "$fingerprint"
+          rm "$RUNNER_TEMP/private.pem"
+          printf '%s\n' "$fingerprint" > "$RUNNER_TEMP/fingerprint.txt"
+          python3 -m unittest discover -s scripts -p test_external_verification.py -v
+      - uses: actions/upload-artifact@v4
+        with:
+          name: synthetic-signed-terraform-evidence
+          path: |
+            ${{ runner.temp }}/terraform.json
+            ${{ runner.temp }}/terraform.sig
+            ${{ runner.temp }}/public.pem
+            ${{ runner.temp }}/fingerprint.txt
+          retention-days: 7
+  aws-cli-loopback:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: AWS CLI actual HTTP roundtrip, no credentials or cloud access
+        run: |
+          aws --version
+          python3 scripts/verify_external.py aws-mock --out "$RUNNER_TEMP/aws-ok.json"
+          set +e
+          python3 scripts/verify_external.py aws-mock --fault --out "$RUNNER_TEMP/aws-fail.json"
+          result=$?
+          set -e
+          test "$result" -eq 1
+          python3 -c 'import json,sys; a=json.load(open(sys.argv[1])); b=json.load(open(sys.argv[2])); assert a["payload"]["result"]=="PASS" and b["payload"]["result"]=="FAIL" and a["payload"]["mode"]==b["payload"]["mode"]=="mock-observed"' "$RUNNER_TEMP/aws-ok.json" "$RUNNER_TEMP/aws-fail.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: synthetic-aws-loopback-evidence
+          path: |
+            ${{ runner.temp }}/aws-ok.json
+            ${{ runner.temp }}/aws-fail.json
+          retention-days: 7

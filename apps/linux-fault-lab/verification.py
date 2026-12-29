@@ -21,9 +21,9 @@ TRIAL = "infra-trial/v1"
 MAX_BYTES = 2_000_000
 ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,63}")
 HEX = re.compile(r"[a-f0-9]{64}")
-MODES = {"local-observed", "simulation-replay", "self-reported"}
+MODES = {"local-observed", "simulation-replay", "self-reported", "static-analysis", "mock-observed", "cloud-readonly"}
 STATES = {"PASS", "FAIL", "NOT_RUN", "UNSUPPORTED"}
-ADAPTERS = {"linux-fixture", "aws-blind", "terraform-blind", "packet-tracer", "it-quest", "netlab", "legacy-linux"}
+ADAPTERS = {"linux-fixture", "aws-blind", "terraform-blind", "packet-tracer", "it-quest", "netlab", "legacy-linux", "containerlab-link", "batfish-ospf", "terraform-local", "aws-sg-mock", "aws-sg-readonly"}
 
 def require(condition, message):
     if not condition:
@@ -106,6 +106,17 @@ def verify(envelope, expected=None):
     d = p["definition"]
     computed = grade(d, p["mode"], p["observations"])
     allowed = {"linux-fixture": "local-observed", "aws-blind": "simulation-replay", "terraform-blind": "simulation-replay"}
+    external = {
+        "containerlab-link": ("local-observed", ["baseline", "fault", "restoration", "cleanup"]),
+        "batfish-ospf": ("static-analysis", ["baseline", "fault", "restoration"]),
+        "terraform-local": ("local-observed", ["lab-1", "lab-5", "lab-9"]),
+        "aws-sg-mock": ("mock-observed", ["group_match", "ingress_exact"]),
+        "aws-sg-readonly": ("cloud-readonly", ["group_match", "ingress_exact"]),
+    }
+    if d["adapter"] in external:
+        mode, keys = external[d["adapter"]]
+        allowed[d["adapter"]] = mode
+        require(d["required"] == keys and p["input_sha256"] is not None, "Invalid external check contract")
     require(p["mode"] == allowed.get(d["adapter"], "self-reported"), "Adapter/assurance mismatch")
     if d["adapter"] == "linux-fixture":
         require(d["required"] == ["initial_fault", "restoration", "metadata_unchanged", "cleanup"], "Invalid Linux check contract")

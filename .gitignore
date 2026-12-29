@@ -14,3 +14,7 @@ __pycache__/
 
 # Local distribution packages (no user backups in source)
 /release-out/
+
+# Local verification keys and detached signatures
+*.pem
+*.sig

@@ -16,6 +16,7 @@ def main():
     commands += [['node', '--experimental-strip-types', '--test', 'apps/nw-career-desk/tests/application.mjs', 'apps/nw-career-desk/tests/folio.mjs']]
     commands += [[sys.executable, '-m', 'unittest', 'discover', '-s', 'apps/infra-doctor', '-p', 'test_*.py', '-v']]
     commands += [[sys.executable, '-m', 'unittest', 'discover', '-s', 'scripts', '-p', 'test_verify_evidence.py', '-v']]
+    commands += [[sys.executable, '-m', 'unittest', 'discover', '-s', 'scripts', '-p', 'test_external_verification.py', '-v']]
     for command in commands:
         print('Running: ' + ' '.join(command), flush=True)
         try:
