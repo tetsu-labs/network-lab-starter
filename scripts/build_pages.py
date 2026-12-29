@@ -21,7 +21,7 @@ def build(destination):
     source = ROOT / "apps/linux-fault-lab"
     # Distribute only the tracked source-shaped files, not sessions or local evidence.
     names = ["faultlab.py", "assessment.py", "chain_lab.py", "dns_lab.py", "docker_lab.py",
-             "evidence.py", "verification.py", "trial-schema.json", "lab_service.py", "multi_lab.py", "resource_lab.py", "storage_lab.py",
+             "evidence.py", "verification.py", "evidence_signature.py", "trial-schema.json", "lab_service.py", "multi_lab.py", "resource_lab.py", "storage_lab.py",
              "README.md", "INTEGRATION.md", "assessment-evidence-template.md"]
     with ZipFile(lab / "Linux_Fault_Lab_v0.10.zip", "w", ZIP_DEFLATED) as z:
         for name in names:
